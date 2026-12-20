@@ -6,12 +6,6 @@
 <title>PDF &amp; Image Tools - free, in your browser</title>
 <meta name="description" content="Compress PDF, OCR, convert PDF and images, resize photos, and edit images - crop, remove or change the background, adjust brightness. Everything runs in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232563eb%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27sans-serif%27 font-size=%2712%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3EPDF%3C/text%3E%3C/svg%3E">
-<script>
-  /* one canonical home: the Vercel copy (site + background removal function) */
-  if (location.hostname.slice(-10) === 'github.io') {
-    location.replace('https://vercel-two-mu.vercel.app/' + location.hash);
-  }
-</script>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -359,6 +353,21 @@
                 <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
                 <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
                 <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
+              </div>
+              <div id="ie-touch" style="display:none;margin-top:14px">
+                <b style="display:block;margin-bottom:8px" data-i18n="ie.brush.title">Touch up</b>
+                <div class="chips" id="ie-brush-modes">
+                  <button type="button" class="chip" data-brush="erase" data-i18n="ie.brush.erase">Erase</button>
+                  <button type="button" class="chip" data-brush="restore" data-i18n="ie.brush.restore">Restore</button>
+                </div>
+                <label class="field small" style="margin-top:10px"><span data-i18n="ie.brush.size">Brush size</span>
+                  <input type="range" id="ie-brush-size" min="10" max="160" step="2" value="48">
+                </label>
+                <div class="row" style="margin-top:10px">
+                  <button type="button" class="btn ghost small" id="ie-brush-undo" data-i18n="ie.brush.undo">Undo</button>
+                  <button type="button" class="btn ghost small" id="ie-brush-reset" data-i18n="ie.brush.reset">Reset</button>
+                </div>
+                <p class="muted small" style="margin:8px 0 0" data-i18n="ie.brush.hint">Leftover bits? Pick Erase and paint over them. Restore brings the photo back.</p>
               </div>
               <div class="row" style="margin-top:10px">
                 <label class="field small" id="ie-color-wrap" style="display:none">
