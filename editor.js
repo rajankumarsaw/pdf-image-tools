@@ -23,7 +23,7 @@ function edScaleOf(page) {
 
 /* ---------- load ---------- */
 async function edLoad(file) {
-  setStatus('#ed-status', 'PDF khul raha hai...');
+  setStatus('#ed-status', t('ed.loading'));
   ED.bytes = await readAsArrayBuffer(file);
   ED.doc = await pdfjsDoc(ED.bytes);
   ED.pages = [];
@@ -41,7 +41,7 @@ async function edLoad(file) {
     wrap.className = 'page';
     const pnum = document.createElement('div');
     pnum.className = 'pnum';
-    pnum.textContent = 'Page ' + i;
+    pnum.textContent = t('ed.page', { n: i });
     const baseCanvas = document.createElement('canvas');
     baseCanvas.width = Math.max(1, Math.floor(vp.width));
     baseCanvas.height = Math.max(1, Math.floor(vp.height));
@@ -66,7 +66,7 @@ async function edLoad(file) {
   $('#ed-toolbar').style.display = 'flex';
   $('#ed-style').style.display = 'flex';
   $('#ed-export').style.display = 'inline-block';
-  setStatus('#ed-status', ED.doc.numPages + ' page khul gaye. Ab tool chuno aur PDF par kaam karo.', 'ok');
+  setStatus('#ed-status', t('ed.opened', { n: ED.doc.numPages }), 'ok');
   setBar('#ed-bar', 0);
 }
 
@@ -162,7 +162,7 @@ function edBindPointer(rec) {
     }
     if (ED.tool === 'image') {
       if (!ED.stamp) {
-        setStatus('#ed-status', 'Pehle toolbar me "Image chuno" se image/signature select karo.', 'warn');
+        setStatus('#ed-status', t('ed.needimage'), 'warn');
         $('#ed-img').focus();
         return;
       }
@@ -277,7 +277,7 @@ function edShowTextInput(rec, cx, cy) {
     rec.annots.push({ type: 'text', x: p[0], y: p[1], size: ED.size * 3.5, color: ED.color, text });
     ED.history.push({ page: ED.pages.indexOf(rec) });
     edDrawOverlay(rec);
-    setStatus('#ed-status', 'Text lag gaya. Aur likhne ke liye page par click karo.', 'ok');
+    setStatus('#ed-status', t('ed.textdone'), 'ok');
   };
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -296,10 +296,10 @@ function edIsAscii(s) {
 }
 
 async function edExport() {
-  if (!ED.bytes) return setStatus('#ed-status', 'Pehle PDF chuno.', 'warn');
+  if (!ED.bytes) return setStatus('#ed-status', t('ed.needfile'), 'warn');
   const btn = $('#ed-export');
   btn.disabled = true;
-  setStatus('#ed-status', 'Naya PDF ban raha hai...');
+  setStatus('#ed-status', t('ed.exporting'));
   setBar('#ed-bar', 20);
   try {
     const doc = await PDFLib.PDFDocument.load(ED.bytes, { ignoreEncryption: true });
@@ -384,7 +384,7 @@ async function edExport() {
     const out = await doc.save();
     setBar('#ed-bar', 100);
     const blob = new Blob([out], { type: 'application/pdf' });
-    setStatus('#ed-status', 'Ho gaya. ' + count + ' cheezein PDF me lag gayi.', 'ok');
+    setStatus('#ed-status', t('ed.exported', { n: count }), 'ok');
     addResult('#ed-results', {
       name: 'edited.pdf',
       detail: 'PDF',
@@ -392,7 +392,7 @@ async function edExport() {
       filename: 'edited.pdf',
     });
   } catch (e) {
-    setStatus('#ed-status', 'Nahi bana: ' + errText(e), 'err');
+    setStatus('#ed-status', t('ed.exportfail', { msg: errText(e) }), 'err');
   } finally {
     btn.disabled = false;
   }
@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
       try {
         await edLoad(file.files[0]);
       } catch (e) {
-        setStatus('#ed-status', 'PDF khul nahi paya: ' + errText(e), 'err');
+        setStatus('#ed-status', t('ed.err.open', { msg: errText(e) }), 'err');
       }
     });
 
@@ -424,11 +424,11 @@ document.addEventListener('DOMContentLoaded', () => {
   if (undo)
     undo.addEventListener('click', () => {
       const last = ED.history.pop();
-      if (!last) return setStatus('#ed-status', 'Undo ke liye kuch nahi hai.', 'warn');
+      if (!last) return setStatus('#ed-status', t('ed.noundo'), 'warn');
       const rec = ED.pages[last.page];
       rec.annots.pop();
       edDrawOverlay(rec);
-      setStatus('#ed-status', 'Last cheez hata di.');
+      setStatus('#ed-status', t('ed.undone'));
     });
 
   const color = $('#ed-color');
@@ -449,7 +449,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const url = URL.createObjectURL(f);
       const img = await loadImage(url);
       ED.stamp = { bytes, type: f.type, img };
-      setStatus('#ed-status', 'Image ready. Ab page par click karo jahan lagani hai.', 'ok');
+      setStatus('#ed-status', t('ed.imgready'), 'ok');
     });
 
   const del = $('#ed-delpage');
@@ -457,10 +457,10 @@ document.addEventListener('DOMContentLoaded', () => {
     del.addEventListener('click', () => {
       const rec = edCurrentPage();
       if (!rec) return;
-      if (ED.pages.filter((p) => !p.deleted).length <= 1) return setStatus('#ed-status', 'Kam se kam ek page rehna chahiye.', 'warn');
+      if (ED.pages.filter((p) => !p.deleted).length <= 1) return setStatus('#ed-status', t('ed.minpages'), 'warn');
       rec.deleted = !rec.deleted;
       rec.wrap.classList.toggle('gone', rec.deleted);
-      setStatus('#ed-status', rec.deleted ? 'Page ' + rec.num + ' hata diya (download me nahi aayega).' : 'Page ' + rec.num + ' wapas aa gaya.', 'ok');
+      setStatus('#ed-status', rec.deleted ? t('ed.pagedel', { n: rec.num }) : t('ed.pageback', { n: rec.num }), 'ok');
     });
 
   const exp = $('#ed-export');

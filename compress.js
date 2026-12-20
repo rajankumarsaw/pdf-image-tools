@@ -50,10 +50,10 @@
 
   async function compressRun() {
     const file = $('#cmp-file').files[0];
-    if (!file) return setStatus('#cmp-status', 'Pehle PDF chuno.', 'warn');
+    if (!file) return setStatus('#cmp-status', t('cmp.err.nofile'), 'warn');
     clearResults('#cmp-results');
     setBar('#cmp-bar', 5);
-    setStatus('#cmp-status', 'Kaam chal raha hai...');
+    setStatus('#cmp-status', t('cmp.working'));
     $('#cmp-run').disabled = true;
     try {
       const bytes = await readAsArrayBuffer(file);
@@ -79,19 +79,11 @@
       const saved = original - blob.size;
       const pct = Math.round((saved / original) * 1000) / 10;
       if (saved > 0) {
-        setStatus('#cmp-status', 'Ho gaya: ' + fmtBytes(original) + ' se ' + fmtBytes(blob.size) + ' (' + pct + '% kam).', 'ok');
+        setStatus('#cmp-status', t('cmp.done', { from: fmtBytes(original), to: fmtBytes(blob.size), pct: pct }), 'ok');
       } else if (mode === 'raster') {
-        setStatus(
-          '#cmp-status',
-          'Is file me size bada ho gaya (' + fmtBytes(original) + ' se ' + fmtBytes(blob.size) + '). Ye PDF pehle se hi chhota hai. Quality kam karo (100 DPI) ya "Balanced" try karo.',
-          'warn'
-        );
+        setStatus('#cmp-status', t('cmp.bigger', { from: fmtBytes(original), to: fmtBytes(blob.size) }), 'warn');
       } else {
-        setStatus(
-          '#cmp-status',
-          'Is file me is tarike se fayda nahi hua (' + fmtBytes(original) + ' se ' + fmtBytes(blob.size) + '). "Strong" tarika try karo - usme pages image ban jaate hain.',
-          'warn'
-        );
+        setStatus('#cmp-status', t('cmp.nogain', { from: fmtBytes(original), to: fmtBytes(blob.size) }), 'warn');
       }
       addResult('#cmp-results', {
         name: baseName(file.name) + '-compressed.pdf',

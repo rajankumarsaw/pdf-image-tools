@@ -87,12 +87,12 @@
   /* -------- PDF -> images -------- */
   async function p2iRun() {
     const file = $('#p2i-file').files[0];
-    if (!file) return setStatus('#p2i-status', 'Pehle PDF chuno.', 'warn');
+    if (!file) return setStatus('#p2i-status', t('cv.err.nofile'), 'warn');
     const btn = $('#p2i-run');
     btn.disabled = true;
     clearResults('#p2i-results');
     setBar('#p2i-bar', 5);
-    setStatus('#p2i-status', 'Images ban rahi hain...');
+    setStatus('#p2i-status', t('cv.working.images'));
     try {
       const bytes = await readAsArrayBuffer(file);
       const doc = await pdfjsDoc(bytes);
@@ -116,19 +116,19 @@
         setBar('#p2i-bar', 5 + Math.round(((i + 1) / list.length) * 90));
       }
       if (files.length === 1) {
-        setStatus('#p2i-status', '1 image ban gayi.', 'ok');
+        setStatus('#p2i-status', t('cv.done.one'), 'ok');
         addResult('#p2i-results', { name: files[0].name, detail: 'Image', blob: files[0].blob, filename: files[0].name, preview: URL.createObjectURL(files[0].blob) });
       } else {
         const zip = new JSZip();
         files.forEach((f) => zip.file(f.name, f.blob));
         const zblob = await zip.generateAsync({ type: 'blob' });
-        setStatus('#p2i-status', files.length + ' images ban gayi - ZIP me download karo.', 'ok');
+        setStatus('#p2i-status', t('cv.done.zip', { n: files.length }), 'ok');
         addResult('#p2i-results', { name: baseName(file.name) + '-images.zip', detail: files.length + ' images', blob: zblob, filename: baseName(file.name) + '-images.zip' });
         files.slice(0, 4).forEach((f) => addResult('#p2i-results', { name: f.name, detail: 'single image', blob: f.blob, filename: f.name, preview: URL.createObjectURL(f.blob) }));
       }
       setBar('#p2i-bar', 100);
     } catch (e) {
-      setStatus('#p2i-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#p2i-status', t('cv.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }
@@ -137,12 +137,12 @@
   /* -------- images -> PDF -------- */
   async function i2pRun() {
     const files = Array.from($('#i2p-file').files || []);
-    if (!files.length) return setStatus('#i2p-status', 'Pehle images chuno.', 'warn');
+    if (!files.length) return setStatus('#i2p-status', t('cv.err.noimages'), 'warn');
     const btn = $('#i2p-run');
     btn.disabled = true;
     clearResults('#i2p-results');
     setBar('#i2p-bar', 5);
-    setStatus('#i2p-status', 'PDF ban raha hai...');
+    setStatus('#i2p-status', t('cv.working.pdf'));
     try {
       const doc = await PDFLib.PDFDocument.create();
       const mode = $('#i2p-size').value;
@@ -181,10 +181,10 @@
       const out = await doc.save();
       const blob = new Blob([out], { type: 'application/pdf' });
       setBar('#i2p-bar', 100);
-      setStatus('#i2p-status', 'PDF ban gaya - ' + files.length + ' page.', 'ok');
+      setStatus('#i2p-status', t('cv.done.pdf', { n: files.length }), 'ok');
       addResult('#i2p-results', { name: 'images.pdf', detail: files.length + ' page', blob, filename: 'images.pdf' });
     } catch (e) {
-      setStatus('#i2p-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#i2p-status', t('cv.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }
@@ -193,28 +193,28 @@
   /* -------- PDF -> Word -------- */
   async function p2wRun() {
     const file = $('#p2w-file').files[0];
-    if (!file) return setStatus('#p2w-status', 'Pehle PDF chuno.', 'warn');
+    if (!file) return setStatus('#p2w-status', t('cv.err.nofile'), 'warn');
     const btn = $('#p2w-run');
     btn.disabled = true;
     clearResults('#p2w-results');
     setBar('#p2w-bar', 10);
-    setStatus('#p2w-status', 'Text nikal raha hoon...');
+    setStatus('#p2w-status', t('cv.working.text'));
     try {
       const bytes = await readAsArrayBuffer(file);
       const pages = await pdfTextPages(bytes);
       setBar('#p2w-bar', 70);
       const total = pages.join('').trim().length;
       if (!total) {
-        setStatus('#p2w-status', 'Is PDF me text layer nahi hai (scan kiya hua PDF hai). Pehle OCR tool se text nikalo, phir Word banao.', 'warn');
+        setStatus('#p2w-status', t('cv.notext'), 'warn');
         setBar('#p2w-bar', 0);
         return;
       }
       const blob = await buildDocx(pages);
       setBar('#p2w-bar', 100);
-      setStatus('#p2w-status', 'Word file ban gayi. (Sirf text - design/layout nahi.)', 'ok');
+      setStatus('#p2w-status', t('cv.worddone'), 'ok');
       addResult('#p2w-results', { name: baseName(file.name) + '.docx', detail: pages.length + ' page text', blob, filename: baseName(file.name) + '.docx' });
     } catch (e) {
-      setStatus('#p2w-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#p2w-status', t('cv.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }
@@ -223,26 +223,26 @@
   /* -------- PDF -> text -------- */
   async function p2tRun() {
     const file = $('#p2t-file').files[0];
-    if (!file) return setStatus('#p2t-status', 'Pehle PDF chuno.', 'warn');
+    if (!file) return setStatus('#p2t-status', t('cv.err.nofile'), 'warn');
     const btn = $('#p2t-run');
     btn.disabled = true;
     clearResults('#p2t-results');
     setBar('#p2t-bar', 15);
-    setStatus('#p2t-status', 'Text nikal raha hoon...');
+    setStatus('#p2t-status', t('cv.working.text'));
     try {
       const bytes = await readAsArrayBuffer(file);
       const pages = await pdfTextPages(bytes);
-      const text = pages.map((p, i) => '--- Page ' + (i + 1) + ' ---\n' + p).join('\n\n');
+      const text = pages.map((p, i) => '--- ' + t('cv.page') + ' ' + (i + 1) + ' ---\n' + p).join('\n\n');
       $('#p2t-out').value = text;
       setBar('#p2t-bar', 100);
-      if (!text.replace(/--- Page \d+ ---/g, '').trim()) {
-        setStatus('#p2t-status', 'Is PDF me text layer nahi hai. OCR tool use karo.', 'warn');
+      if (!text.replace(/--- .* ---/g, '').trim()) {
+        setStatus('#p2t-status', t('cv.usocr'), 'warn');
       } else {
-        setStatus('#p2t-status', 'Ho gaya.', 'ok');
+        setStatus('#p2t-status', t('cv.textdone'), 'ok');
         addResult('#p2t-results', { name: baseName(file.name) + '.txt', detail: 'Text file', blob: new Blob([text], { type: 'text/plain;charset=utf-8' }), filename: baseName(file.name) + '.txt' });
       }
     } catch (e) {
-      setStatus('#p2t-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#p2t-status', t('cv.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }

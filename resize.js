@@ -27,7 +27,7 @@
     }
     if (mode === 'fit') {
       const m = ($('#rz-box').value || '').match(/(\d+)\s*[x×*]\s*(\d+)/i);
-      if (!m) throw new Error('Box aise likho: 1080x1080');
+      if (!m) throw new Error(t('rz.err.box'));
       const bw = parseInt(m[1], 10);
       const bh = parseInt(m[2], 10);
       const s = Math.min(bw / w0, bh / h0, 1);
@@ -39,12 +39,12 @@
 
   async function runResize() {
     const files = Array.from($('#rz-file').files || []);
-    if (!files.length) return setStatus('#rz-status', 'Pehle images chuno.', 'warn');
+    if (!files.length) return setStatus('#rz-status', t('rz.err.nofile'), 'warn');
     const btn = $('#rz-run');
     btn.disabled = true;
     clearResults('#rz-results');
     setBar('#rz-bar', 3);
-    setStatus('#rz-status', 'Resize chal raha hai...');
+    setStatus('#rz-status', t('rz.working'));
     try {
       const mode = $('#rz-mode').value;
       const fmtSel = $('#rz-format').value;
@@ -80,9 +80,9 @@
         addResult('#rz-results', { name: 'resized-images.zip', detail: done.length + ' images', blob: zblob, filename: 'resized-images.zip' });
       }
       setBar('#rz-bar', 100);
-      setStatus('#rz-status', done.length + ' image ready.', 'ok');
+      setStatus('#rz-status', t('rz.done', { n: done.length }), 'ok');
     } catch (e) {
-      setStatus('#rz-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#rz-status', t('rz.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }

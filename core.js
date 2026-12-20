@@ -64,7 +64,7 @@ function addResult(containerSel, opts) {
   row.appendChild(meta);
   const btn = document.createElement('button');
   btn.className = 'btn';
-  btn.textContent = 'Download';
+  btn.textContent = t('common.download');
   btn.addEventListener('click', () => download(blob, filename));
   row.appendChild(btn);
   container.appendChild(row);
@@ -102,7 +102,7 @@ function loadImage(src) {
   return new Promise((res, rej) => {
     const img = new Image();
     img.onload = () => res(img);
-    img.onerror = () => rej(new Error('Image khul nahi payi'));
+    img.onerror = () => rej(new Error(t('err.image')));
     img.src = src;
   });
 }
@@ -137,9 +137,9 @@ function pdfjsDoc(bytes) {
 }
 
 function errText(e) {
-  const m = (e && (e.message || e.toString())) || 'kuch galat ho gaya';
-  if (/password/i.test(m)) return 'Ye PDF password se locked hai. Pehle password hata ke try karo.';
-  if (/Invalid PDF|not a PDF/i.test(m)) return 'Ye PDF file theek nahi hai ya corrupt hai.';
+  const m = (e && (e.message || e.toString())) || t('err.generic');
+  if (/password/i.test(m)) return t('err.password');
+  if (/Invalid PDF|not a PDF/i.test(m)) return t('err.invalid');
   return m;
 }
 

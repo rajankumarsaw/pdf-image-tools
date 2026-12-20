@@ -11,20 +11,20 @@
     if (copy)
       copy.addEventListener('click', async () => {
         const t = $('#ocr-out').value;
-        if (!t) return setStatus('#ocr-status', 'Pehle text nikalo.', 'warn');
+        if (!t) return setStatus('#ocr-status', t('ocr.err.notext'), 'warn');
         try {
           await navigator.clipboard.writeText(t);
-          setStatus('#ocr-status', 'Copy ho gaya.', 'ok');
+          setStatus('#ocr-status', t('ocr.copied'), 'ok');
         } catch (e) {
           $('#ocr-out').select();
-          setStatus('#ocr-status', 'Copy nahi hua - text select kar diya hai, Ctrl+C dabao.', 'warn');
+          setStatus('#ocr-status', t('ocr.copyfail'), 'warn');
         }
       });
     const dl = $('#ocr-dl');
     if (dl)
       dl.addEventListener('click', () => {
         const t = $('#ocr-out').value;
-        if (!t) return setStatus('#ocr-status', 'Pehle text nikalo.', 'warn');
+        if (!t) return setStatus('#ocr-status', t('ocr.err.notext'), 'warn');
         download(new Blob([t], { type: 'text/plain;charset=utf-8' }), 'ocr-text.txt');
       });
   });
@@ -45,7 +45,7 @@
         ctx.fillStyle = '#fff';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         await page.render({ canvasContext: ctx, viewport: vp }).promise;
-        out.push({ blob: await canvasToBlob(canvas, 'image/png'), label: 'Page ' + n });
+        out.push({ blob: await canvasToBlob(canvas, 'image/png'), label: t('cv.page') + ' ' + n });
       }
       return out;
     }
@@ -54,12 +54,12 @@
 
   async function ocrRun() {
     const file = $('#ocr-file').files[0];
-    if (!file) return setStatus('#ocr-status', 'Pehle image ya PDF chuno.', 'warn');
+    if (!file) return setStatus('#ocr-status', t('ocr.err.nofile'), 'warn');
     const lang = $('#ocr-lang').value;
     const btn = $('#ocr-run');
     btn.disabled = true;
     setBar('#ocr-bar', 3);
-    setStatus('#ocr-status', 'OCR shuru... (pehli baar language file download hoti hai, thoda time lagega)');
+    setStatus('#ocr-status', t('ocr.start'));
     try {
       const imgs = await imagesFromFile(file);
       const worker = await Tesseract.createWorker(lang, 1, {
@@ -69,7 +69,7 @@
         logger: (m) => {
           if (m.status === 'recognizing text') {
             setBar('#ocr-bar', 10 + Math.round((m.progress || 0) * 85));
-            setStatus('#ocr-status', 'Text padh raha hoon... ' + Math.round((m.progress || 0) * 100) + '%');
+            setStatus('#ocr-status', t('ocr.reading', { pct: Math.round((m.progress || 0) * 100) }));
           } else if (m.status) {
             setStatus('#ocr-status', m.status + '...');
           }
@@ -86,12 +86,12 @@
       $('#ocr-out').value = lastText;
       setBar('#ocr-bar', 100);
       if (!lastText) {
-        setStatus('#ocr-status', 'Koi text nahi mila. Image saaf hai? Roshni theek hai? Zyada bada scan try karo.', 'warn');
+        setStatus('#ocr-status', t('ocr.none'), 'warn');
       } else {
-        setStatus('#ocr-status', 'Ho gaya - ' + lastText.split(/\s+/).filter(Boolean).length + ' words mile.', 'ok');
+        setStatus('#ocr-status', t('ocr.done', { n: lastText.split(/\s+/).filter(Boolean).length }), 'ok');
       }
     } catch (e) {
-      setStatus('#ocr-status', 'OCR fail: ' + errText(e), 'err');
+      setStatus('#ocr-status', t('ocr.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }

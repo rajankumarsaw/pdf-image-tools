@@ -79,7 +79,7 @@
 
   async function runRemove() {
     const file = $('#bg-file').files[0];
-    if (!file) return setStatus('#bg-status', 'Pehle image chuno.', 'warn');
+    if (!file) return setStatus('#bg-status', t('bg.err.nofile'), 'warn');
     const btn = $('#bg-run');
     btn.disabled = true;
     clearResults('#bg-results');
@@ -92,18 +92,18 @@
       let outCanvas = null;
 
       if (mode === 'plain') {
-        setStatus('#bg-status', 'Background hata raha hoon...');
+        setStatus('#bg-status', t('bg.working'));
         outCanvas = plainRemove(img, parseInt($('#bg-tol').value, 10));
         showCanvas(outCanvas);
         outBlob = await canvasToBlob(outCanvas, 'image/png');
         setBar('#bg-bar', 100);
       } else {
         if (!window.imglyRemoveBackground) {
-          setStatus('#bg-status', 'AI model load ho raha hai... ek minute.', 'warn');
+          setStatus('#bg-status', t('bg.modelload'), 'warn');
           for (let i = 0; i < 60 && !window.imglyRemoveBackground; i++) await new Promise((r) => setTimeout(r, 500));
         }
-        if (!window.imglyRemoveBackground) throw new Error('AI model load nahi hua. "Plain background" tarika try karo.');
-        setStatus('#bg-status', 'AI background hata raha hai... pehli baar model download hota hai (thoda time).');
+        if (!window.imglyRemoveBackground) throw new Error(t('bg.nomodel'));
+        setStatus('#bg-status', t('bg.modeldownload'));
         outBlob = await window.imglyRemoveBackground(file, {
           model: 'isnet_fp16',
           output: { format: 'image/png' },
@@ -111,7 +111,7 @@
             if (total) {
               const pct = Math.round((cur / total) * 100);
               setBar('#bg-bar', Math.min(95, pct));
-              setStatus('#bg-status', 'Model/file aa rahi hai... ' + pct + '%');
+              setStatus('#bg-status', t('bg.downloading', { pct: pct }));
             }
           },
         });
@@ -122,10 +122,10 @@
         setBar('#bg-bar', 100);
       }
       const name = baseName(file.name) + '-no-bg.png';
-      setStatus('#bg-status', 'Ho gaya - transparent PNG ready.', 'ok');
+      setStatus('#bg-status', t('bg.done'), 'ok');
       addResult('#bg-results', { name, detail: 'PNG (transparent)', blob: outBlob, filename: name, preview: URL.createObjectURL(outBlob) });
     } catch (e) {
-      setStatus('#bg-status', 'Fail: ' + errText(e), 'err');
+      setStatus('#bg-status', t('bg.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }
