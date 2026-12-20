@@ -307,37 +307,51 @@
     setStatus('#ie-status', t('ie.crop.done'), 'ok');
   }
 
-  /* the photo goes to the Netlify function as a 512x512 JPEG (the model runs at
-     320), the mask comes back at 320 and is scaled to the working canvas */
-  async function serverMask(canvas) {
-    const N = 512;
+  /* background removal runs on the server: ISNet at 1024 first (best edges),
+     U2-Net at 320 if that call fails. Both take a JPEG, return an alpha mask. */
+  const API_BASE = 'https://vercel-two-mu.vercel.app';
+
+  function jpegFrom(canvas, n, q) {
     const cv = document.createElement('canvas');
-    cv.width = N;
-    cv.height = N;
+    cv.width = n;
+    cv.height = n;
     const ctx = cv.getContext('2d');
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(canvas, 0, 0, N, N);
-    const jpegB64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
+    ctx.drawImage(canvas, 0, 0, n, n);
+    return cv.toDataURL('image/jpeg', q).split(',')[1];
+  }
 
+  async function postMask(path, jpegB64, timeoutMs) {
     const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => ctrl.abort(), 14000) : null;
-    let res;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
     try {
-      res = await fetch('/.netlify/functions/remove-bg', {
+      const res = await fetch(API_BASE + path, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ jpeg: jpegB64 }),
         signal: ctrl ? ctrl.signal : undefined,
       });
+      if (!res.ok) throw new Error('server ' + res.status);
+      const json = await res.json();
+      const alpha = atob(json.alpha || '');
+      const m = json.size || 0;
+      if (!m || alpha.length !== m * m) throw new Error('bad mask');
+      return { alpha, m };
     } finally {
       if (timer) clearTimeout(timer);
     }
-    if (!res.ok) throw new Error('server ' + res.status);
-    const json = await res.json();
-    const alpha = atob(json.alpha || '');
-    const M = json.size || N;
-    if (alpha.length !== M * M) throw new Error('bad mask');
+  }
+
+  async function serverMask(canvas) {
+    let out;
+    try {
+      out = await postMask('/api/remove-bg-isnet', jpegFrom(canvas, 1024, 0.92), 25000);
+    } catch (e) {
+      out = await postMask('/api/remove-bg', jpegFrom(canvas, 512, 0.9), 20000);
+    }
+    const alpha = out.alpha;
+    const M = out.m;
 
     const maskCv = document.createElement('canvas');
     maskCv.width = M;
@@ -363,15 +377,15 @@
     bctx.imageSmoothingQuality = 'high';
     bctx.drawImage(maskCv, 0, 0, w, h);
     const mask = bctx.getImageData(0, 0, w, h).data;
-    const out = document.createElement('canvas');
-    out.width = w;
-    out.height = h;
-    const octx = out.getContext('2d');
+    const outCv = document.createElement('canvas');
+    outCv.width = w;
+    outCv.height = h;
+    const octx = outCv.getContext('2d');
     octx.drawImage(canvas, 0, 0);
     const id = octx.getImageData(0, 0, w, h);
     for (let i = 0; i < w * h; i++) id.data[i * 4 + 3] = mask[i * 4];
     octx.putImageData(id, 0, 0);
-    return out;
+    return outCv;
   }
 
   function improveEdges(canvas) {
