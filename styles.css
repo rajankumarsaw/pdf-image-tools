@@ -11,6 +11,7 @@
 html{-webkit-text-size-adjust:100%}
 body{
   margin:0;background:var(--bg);color:var(--ink);line-height:1.55;
+  min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;
   font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","Noto Sans Devanagari",Arial,sans-serif;
   -webkit-font-smoothing:antialiased;
 }
@@ -35,7 +36,7 @@ header.top{background:#fff;border-bottom:1px solid var(--line)}
 .lang-switch button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(15,23,42,.1)}
 .lang-switch button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 
-main{padding:26px 0 48px}
+main{padding:26px 0 48px;flex:1 0 auto;width:100%}
 .view{display:none}
 .view.active{display:block}
 
@@ -241,10 +242,11 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0}
 .dl-bar .btn{flex:1}
 
 /* ---------- footer (same layout as the portfolio) ---------- */
-.site-footer{border-top:1px solid var(--line);margin-top:40px;padding:26px 0;background:#fff}
+.site-footer{border-top:1px solid var(--line);margin-top:auto;padding:26px 0;background:#fff;flex:0 0 auto}
 .footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);font-size:13.5px}
 .footer-inner p{margin:0}
 .footer-note{font-family:var(--mono);font-size:12px}
+.ie-privacy{margin:8px 0 0;font-size:12px;color:var(--muted)}
 .footer-views{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:12px;color:var(--muted)}
 .footer-views b{font-weight:600;color:var(--ink,#111)}
 .footer-views .sep{opacity:.5}

@@ -196,6 +196,7 @@ Object.assign(STR, {
   'bg.modeldownload': ['Removing the background with AI... the first run downloads the model.', 'AI से बैकग्राउंड हटा रहे हैं... पहली बार मॉडल डाउनलोड होता है।'],
   'bg.nomodel': ['The AI model did not load. Try the Plain background mode.', 'AI मॉडल लोड नहीं हुआ। Plain background तरीका आज़माएं।'],
   'bg.downloading': ['Downloading model/file... {pct}%', 'मॉडल/फ़ाइल डाउनलोड हो रही है... {pct}%'],
+  'ie.privacy': ['Background removal runs on our server for a few seconds. Your photo is not saved or shared.', 'बैकग्राउंड हटाना हमारे सर्वर पर कुछ सेकंड चलता है। आपकी फोटो सेव या शेयर नहीं होती।'],
   'ie.title': ['Image editor', 'इमेज एडिटर'],
   'ie.lead': ['Crop, remove the background, put a new one behind, and adjust the light - then download once.', 'क्रॉप करें, बैकग्राउंड हटाएं, नया बैकग्राउंड लगाएं और लाइट ठीक करें - फिर एक बार डाउनलोड करें।'],
   'ie.step1': ['Choose a photo.', 'फोटो चुनें।'],
@@ -229,7 +230,6 @@ Object.assign(STR, {
   /* ---- shared ---- */
   'common.download': ['Download', 'डाउनलोड'],
   'visit.label': ['visits', 'विज़िट'],
-  'common.footer': ['All processing happens in your browser. No files are uploaded, no account needed.', 'सारा काम आपके ब्राउज़र में होता है। कोई फ़ाइल अपलोड नहीं होती, कोई अकाउंट नहीं चाहिए।'],
   'err.image': ['The image could not be opened.', 'इमेज खुल नहीं पाई।'],
   'err.generic': ['Something went wrong.', 'कुछ गलत हो गया।'],
   'err.password': ['This PDF is locked with a password. Remove the password first.', 'यह PDF पासवर्ड से लॉक है। पहले पासवर्ड हटाएं।'],
