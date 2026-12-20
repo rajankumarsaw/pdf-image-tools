@@ -7,6 +7,7 @@
     "build": "node scripts/fetch-model.js && node scripts/prune-ort.js"
   },
   "dependencies": {
-    "onnxruntime-node": "1.19.2"
+    "onnxruntime-node": "1.19.2",
+    "jpeg-js": "0.4.4"
   }
 }

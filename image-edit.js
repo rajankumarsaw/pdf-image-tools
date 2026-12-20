@@ -307,38 +307,44 @@
     setStatus('#ie-status', t('ie.crop.done'), 'ok');
   }
 
-  /* 320x320 RGB to the Netlify function, back comes the mask */
+  /* the photo goes to the Netlify function as a 1024x1024 JPEG (ISNet input),
+     the mask comes back at 1024x1024 and is scaled to the working canvas */
   async function serverMask(canvas) {
-    const N = 320;
+    const N = 1024;
     const cv = document.createElement('canvas');
     cv.width = N;
     cv.height = N;
     const ctx = cv.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(canvas, 0, 0, N, N);
-    const px = ctx.getImageData(0, 0, N, N).data;
-    const rgb = new Uint8Array(N * N * 3);
-    for (let i = 0, p = 0; i < px.length; i += 4, p += 3) {
-      rgb[p] = px[i];
-      rgb[p + 1] = px[i + 1];
-      rgb[p + 2] = px[i + 2];
+    const jpegB64 = cv.toDataURL('image/jpeg', 0.92).split(',')[1];
+
+    const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 14000) : null;
+    let res;
+    try {
+      res = await fetch('/.netlify/functions/remove-bg', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ jpeg: jpegB64 }),
+        signal: ctrl ? ctrl.signal : undefined,
+      });
+    } finally {
+      if (timer) clearTimeout(timer);
     }
-    let bin = '';
-    for (let i = 0; i < rgb.length; i += 0x8000) bin += String.fromCharCode.apply(null, rgb.subarray(i, i + 0x8000));
-    const res = await fetch('/.netlify/functions/remove-bg', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ data: btoa(bin) }),
-    });
     if (!res.ok) throw new Error('server ' + res.status);
     const json = await res.json();
     const alpha = atob(json.alpha || '');
-    if (alpha.length !== N * N) throw new Error('bad mask');
+    const M = json.size || N;
+    if (alpha.length !== M * M) throw new Error('bad mask');
+
     const maskCv = document.createElement('canvas');
-    maskCv.width = N;
-    maskCv.height = N;
+    maskCv.width = M;
+    maskCv.height = M;
     const mctx = maskCv.getContext('2d');
-    const mid = mctx.createImageData(N, N);
-    for (let i = 0; i < N * N; i++) {
+    const mid = mctx.createImageData(M, M);
+    for (let i = 0; i < M * M; i++) {
       const a = alpha.charCodeAt(i);
       mid.data[i * 4] = a;
       mid.data[i * 4 + 1] = a;
@@ -346,6 +352,7 @@
       mid.data[i * 4 + 3] = 255;
     }
     mctx.putImageData(mid, 0, 0);
+
     const w = canvas.width;
     const h = canvas.height;
     const big = document.createElement('canvas');
@@ -353,6 +360,7 @@
     big.height = h;
     const bctx = big.getContext('2d');
     bctx.imageSmoothingEnabled = true;
+    bctx.imageSmoothingQuality = 'high';
     bctx.drawImage(maskCv, 0, 0, w, h);
     const mask = bctx.getImageData(0, 0, w, h).data;
     const out = document.createElement('canvas');
