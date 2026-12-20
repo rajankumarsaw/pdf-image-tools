@@ -506,13 +506,8 @@
   async function serverMask(canvas) {
     let out;
     let sq;
-    try {
-      sq = squareJpeg(canvas, 1024, 0.92);
-      out = await postMask('/api/remove-bg-isnet', sq.jpeg, 25000);
-    } catch (e) {
-      sq = squareJpeg(canvas, 512, 0.9);
-      out = await postMask('/api/remove-bg', sq.jpeg, 20000);
-    }
+    sq = squareJpeg(canvas, 1024, 0.92);
+    out = await postMask('/api/remove-bg-isnet', sq.jpeg, 25000);
     const M = out.m;
     const alpha = out.alpha;
 

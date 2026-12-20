@@ -1,21 +1,11 @@
 {
   "version": 2,
   "functions": {
-    "api/remove-bg.js": {
-      "memory": 1024,
-      "maxDuration": 60,
-      "includeFiles": "api/u2net.onnx"
-    },
     "api/remove-bg-isnet.js": {
       "memory": 2048,
       "maxDuration": 60,
       "includeFiles": "api/isnet.onnx"
     }
   },
-  "rewrites": [
-    {
-      "source": "/.netlify/functions/remove-bg",
-      "destination": "/api/remove-bg"
-    }
-  ]
+  "rewrites": []
 }
