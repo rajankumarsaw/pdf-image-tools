@@ -196,6 +196,9 @@ Object.assign(STR, {
   'bg.modeldownload': ['Removing the background with AI... the first run downloads the model.', 'AI से बैकग्राउंड हटा रहे हैं... पहली बार मॉडल डाउनलोड होता है।'],
   'bg.nomodel': ['The AI model did not load. Try the Plain background mode.', 'AI मॉडल लोड नहीं हुआ। Plain background तरीका आज़माएं।'],
   'bg.downloading': ['Downloading model/file... {pct}%', 'मॉडल/फ़ाइल डाउनलोड हो रही है... {pct}%'],
+  'bg.server': ['Removing the background on the server...', 'सर्वर पर बैकग्राउंड हटा रहे हैं...'],
+  'bg.fallback': ['Server not reachable, using this device...', 'सर्वर उपलब्ध नहीं, डिवाइस पर कर रहे हैं...'],
+  'bg.done.server': ['Background removed on the server ({ms}s). Now pick a new background.', 'सर्वर पर बैकग्राउंड हट गया ({ms}s)। अब नया बैकग्राउंड चुनें।'],
   'bg.done': ['Done - transparent PNG ready.', 'हो गया - ट्रांसपेरेंट PNG तैयार।'],
   'bg.fail': ['Failed: {msg}', 'फेल: {msg}'],
 

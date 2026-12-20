@@ -139,6 +139,68 @@
     ctx.putImageData(id, 0, 0);
   }
 
+  /* server-side mask: the browser sends a 320x320 RGB image, the function
+     returns the 320x320 alpha mask. Falls back to the on-device model when
+     there is no function (GitHub Pages) or it fails. */
+  async function serverMask(img) {
+    const S2 = 320;
+    const cv = document.createElement('canvas');
+    cv.width = S2;
+    cv.height = S2;
+    const ctx = cv.getContext('2d');
+    ctx.drawImage(img, 0, 0, S2, S2);
+    const px = ctx.getImageData(0, 0, S2, S2).data;
+    const rgb = new Uint8Array(S2 * S2 * 3);
+    for (let i = 0, p = 0; i < px.length; i += 4, p += 3) {
+      rgb[p] = px[i];
+      rgb[p + 1] = px[i + 1];
+      rgb[p + 2] = px[i + 2];
+    }
+    let bin = '';
+    for (let i = 0; i < rgb.length; i += 0x8000) bin += String.fromCharCode.apply(null, rgb.subarray(i, i + 0x8000));
+    const t0 = performance.now();
+    const res = await fetch('/.netlify/functions/remove-bg', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ data: btoa(bin) }),
+    });
+    if (!res.ok) throw new Error('server ' + res.status);
+    const json = await res.json();
+    const alpha = atob(json.alpha || '');
+    if (alpha.length !== S2 * S2) throw new Error('bad mask');
+    const maskCv = document.createElement('canvas');
+    maskCv.width = S2;
+    maskCv.height = S2;
+    const mctx = maskCv.getContext('2d');
+    const mid = mctx.createImageData(S2, S2);
+    for (let i = 0; i < S2 * S2; i++) {
+      const a = alpha.charCodeAt(i);
+      mid.data[i * 4] = a;
+      mid.data[i * 4 + 1] = a;
+      mid.data[i * 4 + 2] = a;
+      mid.data[i * 4 + 3] = 255;
+    }
+    mctx.putImageData(mid, 0, 0);
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const big = document.createElement('canvas');
+    big.width = w;
+    big.height = h;
+    const bctx = big.getContext('2d');
+    bctx.imageSmoothingEnabled = true;
+    bctx.drawImage(maskCv, 0, 0, w, h);
+    const mask = bctx.getImageData(0, 0, w, h).data;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const octx = out.getContext('2d');
+    octx.drawImage(img, 0, 0);
+    const id = octx.getImageData(0, 0, w, h);
+    for (let i = 0; i < w * h; i++) id.data[i * 4 + 3] = mask[i * 4];
+    octx.putImageData(id, 0, 0);
+    return { canvas: out, ms: Math.round(performance.now() - t0) };
+  }
+
   async function runRemove() {
     const file = $('#bg-file').files[0];
     if (!file) return setStatus('#bg-status', t('bg.err.nofile'), 'warn');
@@ -147,6 +209,7 @@
     clearResults('#bg-results');
     setBar('#bg-bar', 5);
     const mode = $('#bg-mode').value;
+    let serverMs = 0;
     try {
       let cut = null;
       if (mode === 'plain') {
@@ -154,6 +217,18 @@
         cut = plainCut(S.img, parseInt($('#bg-tol').value, 10));
         setBar('#bg-bar', 80);
       } else {
+        try {
+          setStatus('#bg-status', t('bg.server'));
+          const srv = await serverMask(S.img);
+          cut = srv.canvas;
+          setBar('#bg-bar', 90);
+          serverMs = srv.ms;
+        } catch (e) {
+          serverMs = 0;
+          setStatus('#bg-status', t('bg.fallback'));
+        }
+      }
+      if (!cut) {
         if (!window.imglyRemoveBackground) {
           setStatus('#bg-status', t('bg.modelload'), 'warn');
           for (let i = 0; i < 120 && !window.imglyRemoveBackground; i++) await new Promise((r) => setTimeout(r, 500));
@@ -187,7 +262,7 @@
       compose();
       $('#bg-after').style.display = 'block';
       setBar('#bg-bar', 100);
-      setStatus('#bg-status', t('bg.done'), 'ok');
+      setStatus('#bg-status', serverMs ? t('bg.done.server', { ms: (serverMs / 1000).toFixed(1) }) : t('bg.done'), 'ok');
     } catch (e) {
       setStatus('#bg-status', t('bg.fail', { msg: errText(e) }), 'err');
     } finally {
