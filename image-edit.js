@@ -308,18 +308,26 @@
   }
 
   /* background removal runs on the server: ISNet at 1024 first (best edges),
-     U2-Net at 320 if that call fails. Both take a JPEG, return an alpha mask. */
+     U2-Net at 320 if that call fails. The photo is fitted into a grey square
+     instead of being stretched, and the returned mask is cropped back. */
   const API_BASE = 'https://vercel-two-mu.vercel.app';
 
-  function jpegFrom(canvas, n, q) {
+  function squareJpeg(canvas, n, q) {
     const cv = document.createElement('canvas');
     cv.width = n;
     cv.height = n;
     const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#7f7f7f';
+    ctx.fillRect(0, 0, n, n);
+    const s = Math.min(n / canvas.width, n / canvas.height);
+    const w = Math.round(canvas.width * s);
+    const h = Math.round(canvas.height * s);
+    const x = Math.round((n - w) / 2);
+    const y = Math.round((n - h) / 2);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(canvas, 0, 0, n, n);
-    return cv.toDataURL('image/jpeg', q).split(',')[1];
+    ctx.drawImage(canvas, x, y, w, h);
+    return { jpeg: cv.toDataURL('image/jpeg', q).split(',')[1], box: { x: x, y: y, w: w, h: h }, n: n };
   }
 
   async function postMask(path, jpegB64, timeoutMs) {
@@ -337,7 +345,7 @@
       const alpha = atob(json.alpha || '');
       const m = json.size || 0;
       if (!m || alpha.length !== m * m) throw new Error('bad mask');
-      return { alpha, m };
+      return { alpha: alpha, m: m };
     } finally {
       if (timer) clearTimeout(timer);
     }
@@ -345,13 +353,16 @@
 
   async function serverMask(canvas) {
     let out;
+    let sq;
     try {
-      out = await postMask('/api/remove-bg-isnet', jpegFrom(canvas, 1024, 0.92), 25000);
+      sq = squareJpeg(canvas, 1024, 0.92);
+      out = await postMask('/api/remove-bg-isnet', sq.jpeg, 25000);
     } catch (e) {
-      out = await postMask('/api/remove-bg', jpegFrom(canvas, 512, 0.9), 20000);
+      sq = squareJpeg(canvas, 512, 0.9);
+      out = await postMask('/api/remove-bg', sq.jpeg, 20000);
     }
-    const alpha = out.alpha;
     const M = out.m;
+    const alpha = out.alpha;
 
     const maskCv = document.createElement('canvas');
     maskCv.width = M;
@@ -369,14 +380,16 @@
 
     const w = canvas.width;
     const h = canvas.height;
+    const k = M / sq.n;
     const big = document.createElement('canvas');
     big.width = w;
     big.height = h;
     const bctx = big.getContext('2d');
     bctx.imageSmoothingEnabled = true;
     bctx.imageSmoothingQuality = 'high';
-    bctx.drawImage(maskCv, 0, 0, w, h);
+    bctx.drawImage(maskCv, sq.box.x * k, sq.box.y * k, sq.box.w * k, sq.box.h * k, 0, 0, w, h);
     const mask = bctx.getImageData(0, 0, w, h).data;
+
     const outCv = document.createElement('canvas');
     outCv.width = w;
     outCv.height = h;

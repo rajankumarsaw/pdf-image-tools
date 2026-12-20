@@ -2,10 +2,6 @@
   "name": "pdf-image-tools",
   "private": true,
   "version": "1.0.0",
-  "description": "PDF and image tools that run in the browser, with a Netlify function for background removal",
-  "scripts": {
-    "build": "node scripts/fetch-model.js && node scripts/prune-ort.js"
-  },
   "dependencies": {
     "onnxruntime-node": "1.19.2",
     "jpeg-js": "0.4.4"
