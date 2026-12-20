@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF aur Image Tools - free, browser me</title>
+<meta name="description" content="PDF compress, PDF editor, OCR, converter, image resizer aur background remover. Sab kuch aapke browser me chalta hai, koi file upload nahi hoti.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232563eb%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27sans-serif%27 font-size=%2712%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3EPDF%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">PDF</div>
+      <div>
+        <h1>PDF aur Image Tools</h1>
+        <p class="tag">Sab kuch aapke browser me chalta hai. Koi file server par upload nahi hoti.</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav id="tabs" class="wrap">
+  <button class="tab active" data-tool="compress">PDF Compress</button>
+  <button class="tab" data-tool="edit">PDF Editor</button>
+  <button class="tab" data-tool="ocr">OCR</button>
+  <button class="tab" data-tool="convert">Converter</button>
+  <button class="tab" data-tool="resize">Image Resize</button>
+  <button class="tab" data-tool="bg">Background Remover</button>
+</nav>
+
+<main class="wrap">
+
+  <!-- ================= COMPRESS ================= -->
+  <section class="tool active" id="tool-compress">
+    <h2>PDF Compress</h2>
+    <p class="lead">PDF ka size kam karo. File aapke phone/laptop se bahar nahi jaati.</p>
+
+    <div class="card">
+      <label class="field">
+        <span>PDF file chuno</span>
+        <input type="file" id="cmp-file" accept="application/pdf,.pdf">
+      </label>
+
+      <div class="field">
+        <span>Compress ka tarika</span>
+        <div class="choices">
+          <label class="choice"><input type="radio" name="cmp-mode" value="lossless" checked>
+            <span><b>Balanced</b><small>Text jaisa hai waisa rehta hai (selectable). Size thoda kam hota hai.</small></span></label>
+          <label class="choice"><input type="radio" name="cmp-mode" value="raster">
+            <span><b>Strong</b><small>Pages image ban jaate hain. Size bahut kam, par text select nahi hoga.</small></span></label>
+        </div>
+      </div>
+
+      <div class="row" id="cmp-strong-opts" style="display:none">
+        <label class="field small"><span>Quality</span>
+          <select id="cmp-dpi">
+            <option value="100">100 DPI (sabse chhota)</option>
+            <option value="130" selected>130 DPI (theek)</option>
+            <option value="160">160 DPI (saaf)</option>
+            <option value="200">200 DPI (bahut saaf, bada)</option>
+          </select>
+        </label>
+        <label class="field small"><span>JPEG quality: <b id="cmp-q-val">0.65</b></span>
+          <input type="range" id="cmp-quality" min="0.3" max="0.95" step="0.05" value="0.65">
+        </label>
+      </div>
+
+      <button class="btn" id="cmp-run">Compress karo</button>
+      <div class="progress"><div class="bar" id="cmp-bar"></div></div>
+      <div class="status" id="cmp-status"></div>
+      <div class="results" id="cmp-results"></div>
+    </div>
+  </section>
+
+  <!-- ================= EDIT ================= -->
+  <section class="tool" id="tool-edit">
+    <h2>PDF Editor</h2>
+    <p class="lead">PDF par text likho, highlight karo, pen se draw karo, box ya whiteout lagao, signature/image chipkao, page delete karo. Phir naya PDF download.</p>
+
+    <div class="card">
+      <label class="field">
+        <span>PDF file chuno</span>
+        <input type="file" id="ed-file" accept="application/pdf,.pdf">
+      </label>
+
+      <div class="toolbar" id="ed-toolbar" style="display:none">
+        <button class="tbtn active" data-etool="text" title="Text likho">Text</button>
+        <button class="tbtn" data-etool="highlight" title="Highlight">Highlight</button>
+        <button class="tbtn" data-etool="draw" title="Pen">Pen</button>
+        <button class="tbtn" data-etool="box" title="Box">Box</button>
+        <button class="tbtn" data-etool="white" title="Whiteout">Whiteout</button>
+        <button class="tbtn" data-etool="image" title="Image / signature">Image</button>
+        <button class="tbtn ghost" id="ed-undo">Undo</button>
+      </div>
+
+      <div class="toolbar" id="ed-style" style="display:none">
+        <label class="mini"><span>Rang</span><input type="color" id="ed-color" value="#e11d48"></label>
+        <label class="mini"><span>Mota: <b id="ed-size-val">4</b></span><input type="range" id="ed-size" min="1" max="24" value="4"></label>
+        <label class="mini" id="ed-img-wrap" style="display:none"><span>Image chuno</span><input type="file" id="ed-img" accept="image/*"></label>
+        <label class="mini"><span>Page delete</span><button class="tbtn ghost small" id="ed-delpage">Ye page hatao</button></label>
+      </div>
+
+      <div class="progress"><div class="bar" id="ed-bar"></div></div>
+      <div class="status" id="ed-status"></div>
+      <div id="ed-pages" class="pages"></div>
+      <button class="btn" id="ed-export" style="display:none">Naya PDF download karo</button>
+      <div class="results" id="ed-results"></div>
+    </div>
+  </section>
+
+  <!-- ================= OCR ================= -->
+  <section class="tool" id="tool-ocr">
+    <h2>OCR - Photo se text</h2>
+    <p class="lead">Image ya PDF ke andar ka text nikalo. English aur Hindi dono.</p>
+
+    <div class="card">
+      <label class="field">
+        <span>Image ya PDF chuno</span>
+        <input type="file" id="ocr-file" accept="image/*,application/pdf,.pdf">
+      </label>
+
+      <div class="row">
+        <label class="field small"><span>Bhasha</span>
+          <select id="ocr-lang">
+            <option value="eng" selected>English</option>
+            <option value="hin">Hindi</option>
+            <option value="eng+hin">English + Hindi</option>
+          </select>
+        </label>
+        <label class="field small"><span>PDF ke page (khaali = sab)</span>
+          <input type="text" id="ocr-pages" placeholder="jaise 1-3 ya 2">
+        </label>
+      </div>
+
+      <button class="btn" id="ocr-run">Text nikalo</button>
+      <div class="progress"><div class="bar" id="ocr-bar"></div></div>
+      <div class="status" id="ocr-status"></div>
+      <textarea id="ocr-out" class="out" rows="10" placeholder="Text yahan aayega..."></textarea>
+      <div class="row">
+        <button class="btn ghost" id="ocr-copy">Copy karo</button>
+        <button class="btn ghost" id="ocr-dl">.txt download</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CONVERT ================= -->
+  <section class="tool" id="tool-convert">
+    <h2>Converter</h2>
+    <p class="lead">PDF se image, image se PDF, PDF se Word, PDF se text.</p>
+
+    <div class="subtabs">
+      <button class="stab active" data-sub="p2i">PDF &rarr; Image</button>
+      <button class="stab" data-sub="i2p">Image &rarr; PDF</button>
+      <button class="stab" data-sub="p2w">PDF &rarr; Word</button>
+      <button class="stab" data-sub="p2t">PDF &rarr; Text</button>
+    </div>
+
+    <div class="card sub active" id="sub-p2i">
+      <label class="field"><span>PDF file</span><input type="file" id="p2i-file" accept="application/pdf,.pdf"></label>
+      <div class="row">
+        <label class="field small"><span>Format</span>
+          <select id="p2i-format"><option value="image/png" selected>PNG</option><option value="image/jpeg">JPG</option></select>
+        </label>
+        <label class="field small"><span>Quality (JPG)</span>
+          <select id="p2i-dpi"><option value="110">110 DPI</option><option value="150" selected>150 DPI</option><option value="200">200 DPI</option></select>
+        </label>
+        <label class="field small"><span>Page (khaali = sab)</span><input type="text" id="p2i-pages" placeholder="jaise 1-3"></label>
+      </div>
+      <button class="btn" id="p2i-run">Images banao</button>
+      <div class="progress"><div class="bar" id="p2i-bar"></div></div>
+      <div class="status" id="p2i-status"></div>
+      <div class="results" id="p2i-results"></div>
+    </div>
+
+    <div class="card sub" id="sub-i2p">
+      <label class="field"><span>Images chuno (jis order me chahiye)</span><input type="file" id="i2p-file" accept="image/*" multiple></label>
+      <div class="row">
+        <label class="field small"><span>Page size</span>
+          <select id="i2p-size"><option value="a4" selected>A4 (margin ke saath)</option><option value="fit">Image ke size ka page</option></select>
+        </label>
+      </div>
+      <button class="btn" id="i2p-run">PDF banao</button>
+      <div class="progress"><div class="bar" id="i2p-bar"></div></div>
+      <div class="status" id="i2p-status"></div>
+      <div class="results" id="i2p-results"></div>
+    </div>
+
+    <div class="card sub" id="sub-p2w">
+      <label class="field"><span>PDF file</span><input type="file" id="p2w-file" accept="application/pdf,.pdf"></label>
+      <p class="note">Word file me sirf <b>text</b> aayega. Layout, photo aur design waisa nahi rehta - uske liye PDF hi theek hai.</p>
+      <button class="btn" id="p2w-run">Word file banao</button>
+      <div class="progress"><div class="bar" id="p2w-bar"></div></div>
+      <div class="status" id="p2w-status"></div>
+      <div class="results" id="p2w-results"></div>
+    </div>
+
+    <div class="card sub" id="sub-p2t">
+      <label class="field"><span>PDF file</span><input type="file" id="p2t-file" accept="application/pdf,.pdf"></label>
+      <button class="btn" id="p2t-run">Text nikalo</button>
+      <div class="progress"><div class="bar" id="p2t-bar"></div></div>
+      <div class="status" id="p2t-status"></div>
+      <textarea id="p2t-out" class="out" rows="8" placeholder="Text yahan aayega..."></textarea>
+      <div class="results" id="p2t-results"></div>
+    </div>
+  </section>
+
+  <!-- ================= RESIZE ================= -->
+  <section class="tool" id="tool-resize">
+    <h2>Image Resize</h2>
+    <p class="lead">Photo ka size (width/height) kam-bada karo. Ek saath kai photos bhi.</p>
+
+    <div class="card">
+      <label class="field"><span>Images chuno</span><input type="file" id="rz-file" accept="image/*" multiple></label>
+      <div class="row">
+        <label class="field small"><span>Kaise</span>
+          <select id="rz-mode">
+            <option value="width" selected>Width do (height apne aap)</option>
+            <option value="percent">Percent me</option>
+            <option value="fit">Box ke andar fit (W x H)</option>
+          </select>
+        </label>
+        <label class="field small" id="rz-width-wrap"><span>Width (px)</span><input type="number" id="rz-width" value="1080" min="16" max="8000"></label>
+        <label class="field small" id="rz-percent-wrap" style="display:none"><span>Percent (%)</span><input type="number" id="rz-percent" value="50" min="5" max="100"></label>
+        <label class="field small" id="rz-box-wrap" style="display:none"><span>Box (W x H)</span><input type="text" id="rz-box" value="1080x1080"></label>
+      </div>
+      <div class="row">
+        <label class="field small"><span>Format</span>
+          <select id="rz-format"><option value="same" selected>Jaisi hai waisi</option><option value="image/jpeg">JPG</option><option value="image/png">PNG</option><option value="image/webp">WebP</option></select>
+        </label>
+        <label class="field small"><span>Quality: <b id="rz-q-val">0.85</b></span><input type="range" id="rz-quality" min="0.3" max="1" step="0.05" value="0.85"></label>
+      </div>
+      <button class="btn" id="rz-run">Resize karo</button>
+      <div class="progress"><div class="bar" id="rz-bar"></div></div>
+      <div class="status" id="rz-status"></div>
+      <div class="results" id="rz-results"></div>
+    </div>
+  </section>
+
+  <!-- ================= BG REMOVE ================= -->
+  <section class="tool" id="tool-bg">
+    <h2>Background Remover</h2>
+    <p class="lead">Photo ka background hatao, transparent PNG milega.</p>
+
+    <div class="card">
+      <label class="field"><span>Image chuno</span><input type="file" id="bg-file" accept="image/*"></label>
+      <div class="row">
+        <label class="field small"><span>Tarika</span>
+          <select id="bg-mode">
+            <option value="ai" selected>Auto (AI) - kisi bhi photo ke liye</option>
+            <option value="plain">Plain background - ek rang ka background (turant)</option>
+          </select>
+        </label>
+        <label class="field small" id="bg-tol-wrap" style="display:none"><span>Tolerance: <b id="bg-tol-val">30</b></span><input type="range" id="bg-tol" min="5" max="120" value="30"></label>
+      </div>
+      <button class="btn" id="bg-run">Background hatao</button>
+      <div class="progress"><div class="bar" id="bg-bar"></div></div>
+      <div class="status" id="bg-status"></div>
+      <div class="bg-preview"><canvas id="bg-canvas"></canvas></div>
+      <div class="results" id="bg-results"></div>
+    </div>
+  </section>
+
+  <p class="privacy">Ye site koi file kahin bhejti nahi. Sab kaam aapke browser me hota hai. Pehli baar OCR ya AI background use karne par language/model file download hoti hai (ek baar), uske baad cache se chalti hai.</p>
+</main>
+
+<footer>
+  <div class="wrap">Banaya gaya Raj ke liye. Free tools, koi login nahi, koi limit nahi.</div>
+</footer>
+
+<script type="importmap">
+{"imports":{
+  "onnxruntime-web":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.min.mjs",
+  "onnxruntime-web/webgpu":"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.19.2/dist/ort.webgpu.min.mjs"
+}}
+</script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js"></script>
+<script src="vendor/jszip.min.js"></script>
+<script src="vendor/tesseract.min.js"></script>
+<script src="core.js"></script>
+<script src="compress.js"></script>
+<script src="editor.js"></script>
+<script src="ocr.js"></script>
+<script src="convert.js"></script>
+<script src="resize.js"></script>
+<script src="bg.js"></script>
+<script type="module" src="bg-load.js"></script>
+</body>
+</html>

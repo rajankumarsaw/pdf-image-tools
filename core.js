@@ -1,0 +1,165 @@
+'use strict';
+/* Shared helpers + tab switching. Loaded first. */
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+window.__results = [];
+window.__blobs = [];
+
+function fmtBytes(n) {
+  if (n === null || n === undefined) return '-';
+  if (n < 1024) return n + ' B';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+function setStatus(sel, msg, kind) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'status' + (kind ? ' ' + kind : '');
+}
+
+function setBar(sel, pct) {
+  const el = typeof sel === 'string' ? $(sel) : sel;
+  if (!el) return;
+  el.style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+
+function addResult(containerSel, opts) {
+  const container = typeof containerSel === 'string' ? $(containerSel) : containerSel;
+  const { name, detail, blob, filename, preview } = opts;
+  window.__results.push({ name: name || filename, size: blob.size, type: blob.type, filename });
+  window.__blobs.push(blob);
+  const row = document.createElement('div');
+  row.className = 'result';
+  if (preview) {
+    const img = document.createElement('img');
+    img.className = 'thumb';
+    img.src = preview;
+    img.alt = '';
+    row.appendChild(img);
+  }
+  const meta = document.createElement('div');
+  meta.className = 'meta';
+  const n = document.createElement('div');
+  n.className = 'name';
+  n.textContent = name || filename;
+  const s = document.createElement('div');
+  s.className = 'sub';
+  s.textContent = (detail ? detail + ' · ' : '') + fmtBytes(blob.size);
+  meta.appendChild(n);
+  meta.appendChild(s);
+  row.appendChild(meta);
+  const btn = document.createElement('button');
+  btn.className = 'btn';
+  btn.textContent = 'Download';
+  btn.addEventListener('click', () => download(blob, filename));
+  row.appendChild(btn);
+  container.appendChild(row);
+  return row;
+}
+
+function clearResults(containerSel) {
+  const c = typeof containerSel === 'string' ? $(containerSel) : containerSel;
+  if (c) c.innerHTML = '';
+}
+
+function baseName(name) {
+  return (name || 'file').replace(/\.[^.]+$/, '') || 'file';
+}
+
+function readAsArrayBuffer(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(new Uint8Array(fr.result));
+    fr.onerror = () => rej(fr.error);
+    fr.readAsArrayBuffer(file);
+  });
+}
+
+function readAsDataURL(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = () => rej(fr.error);
+    fr.readAsDataURL(file);
+  });
+}
+
+function loadImage(src) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => res(img);
+    img.onerror = () => rej(new Error('Image khul nahi payi'));
+    img.src = src;
+  });
+}
+
+function canvasToBlob(canvas, type, quality) {
+  return new Promise((res) => canvas.toBlob(res, type, quality));
+}
+
+/* Parse "1-3,5" into [1,2,3,5]; empty -> all pages */
+function parsePages(text, total) {
+  const all = Array.from({ length: total }, (_, i) => i + 1);
+  if (!text || !text.trim()) return all;
+  const out = new Set();
+  text.split(',').forEach((part) => {
+    const p = part.trim();
+    if (!p) return;
+    const m = p.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (m) {
+      const a = parseInt(m[1], 10);
+      const b = parseInt(m[2], 10);
+      for (let i = Math.min(a, b); i <= Math.max(a, b); i++) if (i >= 1 && i <= total) out.add(i);
+    } else if (/^\d+$/.test(p)) {
+      const n = parseInt(p, 10);
+      if (n >= 1 && n <= total) out.add(n);
+    }
+  });
+  return out.size ? Array.from(out).sort((a, b) => a - b) : all;
+}
+
+function pdfjsDoc(bytes) {
+  return window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
+}
+
+function errText(e) {
+  const m = (e && (e.message || e.toString())) || 'kuch galat ho gaya';
+  if (/password/i.test(m)) return 'Ye PDF password se locked hai. Pehle password hata ke try karo.';
+  if (/Invalid PDF|not a PDF/i.test(m)) return 'Ye PDF file theek nahi hai ya corrupt hai.';
+  return m;
+}
+
+/* Tabs */
+document.addEventListener('DOMContentLoaded', () => {
+  $$('#tabs .tab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b === btn));
+      $$('.tool').forEach((s) => s.classList.toggle('active', s.id === 'tool-' + btn.dataset.tool));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+  $$('.subtabs .stab').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const parent = btn.closest('#tool-convert');
+      $$('.subtabs .stab', parent).forEach((b) => b.classList.toggle('active', b === btn));
+      $$('.card.sub', parent).forEach((c) => c.classList.toggle('active', c.id === 'sub-' + btn.dataset.sub));
+    });
+  });
+  if (window.pdfjsLib) {
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+  }
+});
