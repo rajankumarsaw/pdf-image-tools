@@ -97,6 +97,7 @@
       const bytes = await readAsArrayBuffer(file);
       const doc = await pdfjsDoc(bytes);
       const list = parsePages($('#p2i-pages').value, doc.numPages);
+      if (!list) throw new Error(t('err.pages', { n: doc.numPages }));
       const fmt = $('#p2i-format').value;
       const dpi = parseInt($('#p2i-dpi').value, 10);
       const ext = fmt === 'image/png' ? 'png' : 'jpg';

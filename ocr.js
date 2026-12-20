@@ -34,6 +34,7 @@
       const bytes = await readAsArrayBuffer(file);
       const doc = await pdfjsDoc(bytes);
       const list = parsePages($('#ocr-pages').value, doc.numPages);
+      if (!list) throw new Error(t('err.pages', { n: doc.numPages }));
       const out = [];
       for (const n of list) {
         const page = await doc.getPage(n);

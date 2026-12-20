@@ -205,7 +205,8 @@ Object.assign(STR, {
   'err.image': ['The image could not be opened.', 'इमेज खुल नहीं पाई।'],
   'err.generic': ['Something went wrong.', 'कुछ गलत हो गया।'],
   'err.password': ['This PDF is locked with a password. Remove the password first.', 'यह PDF पासवर्ड से लॉक है। पहले पासवर्ड हटाएं।'],
-  'err.invalid': ['This PDF is not valid or is corrupt.', 'यह PDF ठीक नहीं है या खराब है।']
+  'err.invalid': ['This PDF is not valid or is corrupt.', 'यह PDF ठीक नहीं है या खराब है।'],
+  'err.pages': ['Page numbers must be between 1 and {n}.', 'पेज नंबर 1 से {n} के बीच होने चाहिए।']
 });
 
 /* ---------- engine ---------- */

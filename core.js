@@ -111,7 +111,7 @@ function canvasToBlob(canvas, type, quality) {
   return new Promise((res) => canvas.toBlob(res, type, quality));
 }
 
-/* Parse "1-3,5" into [1,2,3,5]; empty -> all pages */
+/* Parse "1-3,5" into [1,2,3,5]; empty -> all pages; text with no page in range -> null */
 function parsePages(text, total) {
   const all = Array.from({ length: total }, (_, i) => i + 1);
   if (!text || !text.trim()) return all;
@@ -129,7 +129,7 @@ function parsePages(text, total) {
       if (n >= 1 && n <= total) out.add(n);
     }
   });
-  return out.size ? Array.from(out).sort((a, b) => a - b) : all;
+  return out.size ? Array.from(out).sort((a, b) => a - b) : null;
 }
 
 function pdfjsDoc(bytes) {
