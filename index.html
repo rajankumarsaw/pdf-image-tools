@@ -421,6 +421,12 @@
 <footer class="site-footer">
   <div class="wrap footer-inner">
     <p>&copy; <span id="year">2026</span> Rajan Kumar Saw</p>
+    <p class="footer-views" id="visits" hidden>
+      <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>
+      <b id="visit-count">0</b> <span data-i18n="visit.label">visits</span>
+      <span class="sep">·</span>
+      <b id="visit-uniques">0</b> <span data-i18n="visit.people">visitors</span>
+    </p>
     <p class="footer-note" data-i18n="common.footer">All processing happens in your browser. No files are uploaded, no account needed.</p>
   </div>
 </footer>
@@ -443,6 +449,7 @@
 <script src="convert.js"></script>
 <script src="resize.js"></script>
 <script src="image-edit.js"></script>
+<script src="visits.js"></script>
 <script type="module" src="bg-load.js"></script>
 </body>
 </html>

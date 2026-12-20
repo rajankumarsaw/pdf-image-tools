@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "dependencies": {
     "onnxruntime-node": "1.19.2",
-    "jpeg-js": "0.4.4"
+    "jpeg-js": "0.4.4",
+    "@vercel/blob": "3.0.0"
   }
 }

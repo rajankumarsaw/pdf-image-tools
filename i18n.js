@@ -228,6 +228,8 @@ Object.assign(STR, {
 
   /* ---- shared ---- */
   'common.download': ['Download', 'डाउनलोड'],
+  'visit.label': ['visits', 'विज़िट'],
+  'visit.people': ['visitors', 'विज़िटर'],
   'common.footer': ['All processing happens in your browser. No files are uploaded, no account needed.', 'सारा काम आपके ब्राउज़र में होता है। कोई फ़ाइल अपलोड नहीं होती, कोई अकाउंट नहीं चाहिए।'],
   'err.image': ['The image could not be opened.', 'इमेज खुल नहीं पाई।'],
   'err.generic': ['Something went wrong.', 'कुछ गलत हो गया।'],
