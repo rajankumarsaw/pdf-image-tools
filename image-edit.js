@@ -12,7 +12,11 @@
     ratio: 0,
     drag: null,
     scale: 1,
-    brush: { mode: null, size: 48, initial: null, strokes: [], live: null },
+    mode: 'crop', // 'crop' or 'brush' - which one the pointer drives
+    orig: null, // the photo as uploaded, for the compare button
+    showOrig: false,
+    undo: [], // snapshots, newest last
+    brush: { mode: null, size: 48, initial: null, strokes: [], live: null, at: null },
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -22,6 +26,7 @@
       b.addEventListener('click', () => {
         $$('#ie-ratios .chip').forEach((x) => x.classList.toggle('active', x === b));
         S.ratio = b.dataset.ratio === 'free' ? 0 : parseFloat(b.dataset.ratio);
+        setMode('crop');
         if (S.ratio && S.rect) applyRatio();
         render();
       })
@@ -39,6 +44,7 @@
       });
       cv.addEventListener('pointerup', up);
       cv.addEventListener('pointercancel', up);
+      cv.addEventListener('pointerleave', () => hideRing());
       cv.addEventListener('mousedown', (e) => {
         if (Date.now() - lastPointer < 800) return;
         down(e);
@@ -52,24 +58,43 @@
         up(e);
       });
     }
-    $('#ie-crop-apply').addEventListener('click', applyCrop);
+    $('#ie-crop-apply').addEventListener('click', () => {
+      setMode('crop');
+      applyCrop();
+    });
     $('#ie-crop-reset').addEventListener('click', () => {
       if (!S.base) return;
+      setMode('crop');
       S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
       render();
     });
     $('#ie-bg-run').addEventListener('click', removeBg);
     $$('#ie-brush-modes .chip').forEach((b) =>
       b.addEventListener('click', () => {
-        const on = S.brush.mode === b.dataset.brush;
-        setBrushMode(on ? null : b.dataset.brush);
+        setBrushMode(b.dataset.brush);
+        setMode('brush');
+        if (S.brush.at) showRing(S.brush.at);
       })
     );
+    $$('#ie-modes .chip[data-mode]').forEach((b) =>
+      b.addEventListener('click', () => {
+        setMode(b.dataset.mode);
+        if (S.mode === 'brush' && !S.brush.mode) setBrushMode('erase');
+      })
+    );
+    const undoBtn = $('#ie-undo');
+    if (undoBtn) undoBtn.addEventListener('click', undo);
     const bs = $('#ie-brush-size');
-    if (bs) bs.addEventListener('input', () => (S.brush.size = parseInt(bs.value, 10) || 48));
-    $('#ie-brush-undo').addEventListener('click', undoStroke);
+    if (bs)
+      bs.addEventListener('input', () => {
+        S.brush.size = parseInt(bs.value, 10) || 48;
+        if (S.brush.at) showRing(S.brush.at);
+      });
+    const brushUndo = $('#ie-brush-undo');
+    if (brushUndo) brushUndo.addEventListener('click', undoStroke);
     $('#ie-brush-reset').addEventListener('click', () => {
       if (!S.brush.initial) return;
+      pushUndo();
       S.brush.strokes = [];
       S.cut = copyCanvas(S.brush.initial);
       render();
@@ -78,6 +103,7 @@
     $$('#ie-bgopts .chip').forEach((b) =>
       b.addEventListener('click', () => {
         $$('#ie-bgopts .chip').forEach((x) => x.classList.toggle('active', x === b));
+        pushUndo();
         S.bg.mode = b.dataset.bg;
         $('#ie-color-wrap').style.display = S.bg.mode === 'color' ? 'block' : 'none';
         $('#ie-bgfile-wrap').style.display = S.bg.mode === 'image' ? 'block' : 'none';
@@ -114,6 +140,23 @@
       S.adjust = { b: 100, c: 100, s: 100 };
       render();
     });
+    const autoBtn = $('#ie-auto');
+    if (autoBtn) autoBtn.addEventListener('click', autoFix);
+    const upBtn = $('#ie-upscale');
+    if (upBtn) upBtn.addEventListener('click', upscale);
+    const cmp = $('#ie-compare');
+    if (cmp) {
+      const on = () => { if (!S.orig) return; S.showOrig = true; render(); };
+      const off = () => { if (!S.showOrig) return; S.showOrig = false; render(); };
+      cmp.addEventListener('pointerdown', on);
+      cmp.addEventListener('pointerup', off);
+      cmp.addEventListener('pointerleave', off);
+      cmp.addEventListener('pointercancel', off);
+    }
+    const sharp = $('#ie-sharpen');
+    if (sharp) sharp.addEventListener('change', () => sharpenImage(parseInt(sharp.value, 10) || 0));
+    const den = $('#ie-denoise');
+    if (den) den.addEventListener('change', () => denoiseImage(parseInt(den.value, 10) || 0));
     $('#ie-download').addEventListener('click', download);
   });
 
@@ -134,12 +177,20 @@
       S.base.height = img.naturalHeight;
       S.base.getContext('2d').drawImage(img, 0, 0);
       S.cut = null;
-      S.brush = { mode: null, size: S.brush.size || 48, initial: null, strokes: [], live: null };
+      S.undo = [];
+      S.mode = 'crop';
+      S.brush = { mode: null, size: S.brush.size || 48, initial: null, strokes: [], live: null, at: null };
+      $$('#ie-modes .chip[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === 'crop'));
+      const modes = $('#ie-modes');
+      if (modes) modes.style.display = 'none';
+      hideRing();
       const touch = $('#ie-touch');
       if (touch) touch.style.display = 'none';
       $$('#ie-brush-modes .chip').forEach((x) => x.classList.remove('active'));
       const cv0 = $('#ie-canvas');
       if (cv0) cv0.style.cursor = 'default';
+      S.orig = copyCanvas(S.base);
+      S.showOrig = false;
       S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
       S.bg = { mode: 'none', color: '#ffffff', img: null };
       S.adjust = { b: 100, c: 100, s: 100 };
@@ -169,6 +220,12 @@
     cv.style.height = cv.height + 'px';
     const ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, cv.width, cv.height);
+    if (S.showOrig && S.orig) {
+      cover(ctx, S.orig, cv.width, cv.height);
+      const d0 = $('#ie-dims');
+      if (d0) d0.textContent = t('ie.enh.orig');
+      return;
+    }
     if (S.cut) {
       if (S.bg.mode === 'color') {
         ctx.fillStyle = S.bg.color;
@@ -187,7 +244,7 @@
 
   function drawCropOverlay(ctx, cv) {
     if (!S.rect) return;
-    if (S.brush.mode && S.cut) return;
+    if (S.mode === 'brush' && S.cut) return;
     const r = S.rect;
     const x = r.x * S.scale;
     const y = r.y * S.scale;
@@ -258,27 +315,40 @@
     return null;
   }
 
+  function painting() {
+    return S.mode === 'brush' && S.brush.mode && S.cut;
+  }
+
+  function capture(e) {
+    const cv = $('#ie-canvas');
+    if (cv && e.pointerId != null && cv.setPointerCapture) {
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    }
+  }
+
   function down(e) {
     if (!S.base) return;
     const p = pos(e);
-    if (S.brush.mode && S.cut) {
+    if (painting()) {
       e.preventDefault();
-      $('#ie-canvas').setPointerCapture(e.pointerId);
+      capture(e);
       startStroke(p);
       return;
     }
     const h = hit(p);
     if (!h) return;
     e.preventDefault();
-    $('#ie-canvas').setPointerCapture(e.pointerId);
+    capture(e);
     S.drag = { kind: h, start: p, rect: Object.assign({}, S.rect) };
   }
 
   function move(e) {
     if (!S.base) return;
     const p = pos(e);
-    if (S.brush.mode && S.cut) {
-      $('#ie-canvas').style.cursor = 'crosshair';
+    if (painting()) {
+      S.brush.at = { x: e.clientX, y: e.clientY };
+      showRing(S.brush.at);
+      $('#ie-canvas').style.cursor = 'none';
       if (S.brush.live) {
         e.preventDefault();
         extendStroke(p);
@@ -324,6 +394,83 @@
     if (S.brush.live) endStroke();
   }
 
+  /* ---- screen feedback: a ring the size of the brush ---- */
+
+  function showRing(at) {
+    const ring = $('#ie-ring');
+    const cv = $('#ie-canvas');
+    if (!ring || !cv) return;
+    if (!painting()) return hideRing();
+    const b = cv.getBoundingClientRect();
+    const wrap = cv.parentElement.getBoundingClientRect();
+    const d = Math.max(8, S.brush.size * S.scale);
+    ring.hidden = false;
+    ring.style.width = d + 'px';
+    ring.style.height = d + 'px';
+    ring.style.left = b.left - wrap.left + (at.x - b.left) + 'px';
+    ring.style.top = b.top - wrap.top + (at.y - b.top) + 'px';
+  }
+
+  function hideRing() {
+    const ring = $('#ie-ring');
+    if (ring) ring.hidden = true;
+  }
+
+  function setMode(mode) {
+    S.mode = mode === 'brush' && S.cut ? 'brush' : 'crop';
+    $$('#ie-modes .chip[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === S.mode));
+    const cv = $('#ie-canvas');
+    if (cv) cv.style.cursor = S.mode === 'brush' ? 'none' : 'default';
+    if (S.mode !== 'brush') hideRing();
+    render();
+  }
+
+  /* ---- undo: whole-editor snapshots ---- */
+
+  function snapshot() {
+    return {
+      base: copyCanvas(S.base),
+      cut: S.cut ? copyCanvas(S.cut) : null,
+      initial: S.brush.initial ? copyCanvas(S.brush.initial) : null,
+      strokes: S.brush.strokes.slice(),
+      rect: Object.assign({}, S.rect),
+      bgMode: S.bg.mode,
+      adjust: Object.assign({}, S.adjust),
+    };
+  }
+
+  function pushUndo() {
+    if (!S.base) return;
+    S.undo.push(snapshot());
+    if (S.undo.length > 8) S.undo.shift();
+  }
+
+  function undo() {
+    if (!S.undo.length) {
+      setStatus('#ie-status', t('ie.undo.none'), 'warn');
+      return;
+    }
+    const u = S.undo.pop();
+    S.base = u.base;
+    S.cut = u.cut;
+    S.brush.initial = u.initial;
+    S.brush.strokes = u.strokes;
+    S.rect = u.rect;
+    S.bg.mode = u.bgMode;
+    S.adjust = u.adjust;
+    $('#ie-brightness').value = S.adjust.b;
+    $('#ie-contrast').value = S.adjust.c;
+    $('#ie-saturation').value = S.adjust.s;
+    $$('#ie-bgopts .chip').forEach((x) => x.classList.toggle('active', x.dataset.bg === S.bg.mode));
+    if (!S.cut) {
+      setBrushMode(null);
+      S.mode = 'crop';
+    }
+    hideRing();
+    render();
+    setStatus('#ie-status', t('ie.undo.done'), 'ok');
+  }
+
   /* ---- touch-up brush: erase / restore painted straight into S.cut ---- */
 
   function copyCanvas(src) {
@@ -343,6 +490,7 @@
   }
 
   function startStroke(p) {
+    pushUndo();
     S.brush.live = { mode: S.brush.mode, size: S.brush.size, points: [p] };
     paintSegment(S.cut, S.brush.live, p, p);
     render();
@@ -441,6 +589,7 @@
       setStatus('#ie-status', t('ie.crop.same'), 'warn');
       return;
     }
+    pushUndo();
     const cut = (src) => {
       const c = document.createElement('canvas');
       c.width = Math.round(r.w);
@@ -455,7 +604,7 @@
       S.brush.strokes = [];
     }
     S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
-    render();
+    setMode('crop');
     setStatus('#ie-status', t('ie.crop.done'), 'ok');
   }
 
@@ -507,7 +656,7 @@
     let out;
     let sq;
     sq = squareJpeg(canvas, 1024, 0.92);
-    out = await postMask('/api/remove-bg-isnet', sq.jpeg, 25000);
+    out = await postMask('/api/remove-bg-isnet', sq.jpeg, 45000);
     const M = out.m;
     const alpha = out.alpha;
 
@@ -611,13 +760,17 @@
         cut.getContext('2d').drawImage(outImg, 0, 0, cut.width, cut.height);
       }
       improveEdges(cut);
+      pushUndo();
       S.cut = cut;
       S.brush.initial = copyCanvas(cut);
       S.brush.strokes = [];
       S.brush.live = null;
       const touch = $('#ie-touch');
       if (touch) touch.style.display = 'block';
+      const modes = $('#ie-modes');
+      if (modes) modes.style.display = 'flex';
       if (!S.brush.mode) setBrushMode('erase');
+      setMode('brush');
       if (S.bg.mode === 'none') S.bg.mode = 'none';
       render();
       const ms = ((performance.now() - t0) / 1000).toFixed(1);
@@ -634,6 +787,153 @@
     const dw = img.naturalWidth * s;
     const dh = img.naturalHeight * s;
     ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  /* ---- enhance: all local, no model, faces untouched ---- */
+
+  function workingCanvas() {
+    return S.cut || S.base;
+  }
+
+  function applyToBoth(fn) {
+    S.base = fn(S.base);
+    if (S.cut) S.cut = fn(S.cut);
+  }
+
+  function blurredCopy(src, px) {
+    const c = document.createElement('canvas');
+    c.width = src.width;
+    c.height = src.height;
+    const ctx = c.getContext('2d');
+    ctx.filter = 'blur(' + px + 'px)';
+    ctx.drawImage(src, 0, 0);
+    return c;
+  }
+
+  function sharpenImage(amount) {
+    if (!S.base) return;
+    const a = Math.max(0, Math.min(100, amount)) / 100;
+    if (a === 0) return;
+    pushUndo();
+    applyToBoth((src) => {
+      const out = copyCanvas(src);
+      const ctx = out.getContext('2d');
+      const base = src.getContext('2d').getImageData(0, 0, src.width, src.height);
+      const blur = blurredCopy(src, 1).getContext('2d').getImageData(0, 0, src.width, src.height);
+      const d = base.data;
+      const b = blur.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = Math.max(0, Math.min(255, d[i] + (d[i] - b[i]) * a * 1.3));
+        d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + (d[i + 1] - b[i + 1]) * a * 1.3));
+        d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + (d[i + 2] - b[i + 2]) * a * 1.3));
+      }
+      ctx.putImageData(base, 0, 0);
+      return out;
+    });
+    render();
+    setStatus('#ie-status', t('ie.enh.sharp.done'), 'ok');
+  }
+
+  function denoiseImage(amount) {
+    if (!S.base) return;
+    const a = Math.max(0, Math.min(100, amount)) / 100;
+    if (a === 0) return;
+    pushUndo();
+    applyToBoth((src) => {
+      const out = copyCanvas(src);
+      const ctx = out.getContext('2d');
+      const sharp = src.getContext('2d').getImageData(0, 0, src.width, src.height);
+      const soft = blurredCopy(src, 1.4).getContext('2d').getImageData(0, 0, src.width, src.height);
+      const d = sharp.data;
+      const sft = soft.data;
+      for (let i = 0; i < d.length; i += 4) {
+        d[i] = d[i] * (1 - a) + sft[i] * a;
+        d[i + 1] = d[i + 1] * (1 - a) + sft[i + 1] * a;
+        d[i + 2] = d[i + 2] * (1 - a) + sft[i + 2] * a;
+      }
+      ctx.putImageData(sharp, 0, 0);
+      return out;
+    });
+    render();
+    setStatus('#ie-status', t('ie.enh.denoise.done'), 'ok');
+  }
+
+  function autoFix() {
+    if (!S.base) return;
+    pushUndo();
+    // histogram of a small copy: cheap and good enough for a light correction
+    const w = 160;
+    const h = Math.max(1, Math.round((S.base.height / S.base.width) * w));
+    const small = document.createElement('canvas');
+    small.width = w;
+    small.height = h;
+    const sctx = small.getContext('2d');
+    sctx.drawImage(workingCanvas(), 0, 0, w, h);
+    const px = sctx.getImageData(0, 0, w, h).data;
+    const hist = new Array(256).fill(0);
+    let sum = 0;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 40) continue;
+      const l = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+      hist[l] += 1;
+      sum += l;
+      n += 1;
+    }
+    if (!n) return;
+    const cut = Math.round(n * 0.02);
+    let lo = 0;
+    let hi = 255;
+    let acc = 0;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > cut) { lo = i; break; } }
+    acc = 0;
+    for (let i = 255; i >= 0; i--) { acc += hist[i]; if (acc > cut) { hi = i; break; } }
+    const mean = sum / n;
+    const span = Math.max(16, hi - lo);
+    // gentle: aim the mid-tone near 128 and open the range a little
+    let contrast = Math.round((230 / span) * 100);
+    contrast = Math.max(100, Math.min(135, contrast));
+    let brightness = Math.round((128 / Math.max(40, mean)) * 100);
+    brightness = Math.max(96, Math.min(118, brightness));
+    S.adjust = { b: brightness, c: contrast, s: 100 };
+    $('#ie-brightness').value = brightness;
+    $('#ie-contrast').value = contrast;
+    $('#ie-saturation').value = 100;
+    render();
+    setStatus('#ie-status', t('ie.enh.auto.done'), 'ok');
+  }
+
+  function upscale() {
+    if (!S.base) return;
+    if (S.base.width > 4000) {
+      setStatus('#ie-status', t('ie.enh.up.limit'), 'warn');
+      return;
+    }
+    pushUndo();
+    applyToBoth((src) => {
+      const c = document.createElement('canvas');
+      c.width = src.width * 2;
+      c.height = src.height * 2;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(src, 0, 0, c.width, c.height);
+      return c;
+    });
+    if (S.brush.initial) {
+      const ini = copyCanvas(S.brush.initial);
+      const c = document.createElement('canvas');
+      c.width = ini.width * 2;
+      c.height = ini.height * 2;
+      const ictx = c.getContext('2d');
+      ictx.imageSmoothingEnabled = true;
+      ictx.imageSmoothingQuality = 'high';
+      ictx.drawImage(ini, 0, 0, c.width, c.height);
+      S.brush.initial = c;
+    }
+    S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
+    render();
+    setStatus('#ie-status', t('ie.enh.up.done', { w: S.base.width, h: S.base.height }), 'ok');
   }
 
   async function download() {
