@@ -58,7 +58,7 @@ function addResult(containerSel, opts) {
   n.textContent = name || filename;
   const s = document.createElement('div');
   s.className = 'sub';
-  s.textContent = (detail ? detail + ' · ' : '') + fmtBytes(blob.size);
+  s.textContent = detail && detail.indexOf('→') !== -1 ? detail : (detail ? detail + ' · ' : '') + fmtBytes(blob.size);
   meta.appendChild(n);
   meta.appendChild(s);
   row.appendChild(meta);

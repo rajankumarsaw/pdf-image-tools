@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF &amp; Image Tools - free, in your browser</title>
-<meta name="description" content="Compress PDF, edit PDF, OCR, convert PDF and images, resize images and remove backgrounds. Everything runs in your browser.">
+<meta name="description" content="Compress PDF, OCR, convert PDF and images, resize photos, and edit images - crop, remove or change the background, adjust brightness. Everything runs in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%232563eb%27/%3E%3Ctext x=%2716%27 y=%2722%27 font-family=%27sans-serif%27 font-size=%2712%27 font-weight=%27bold%27 fill=%27white%27 text-anchor=%27middle%27%3EPDF%3C/text%3E%3C/svg%3E">
 <script>
   /* one canonical home: the Netlify copy */
@@ -33,53 +33,65 @@
 
 <main class="wrap">
   <section id="view-home" class="view active">
-    <div class="home-intro">
-      <h2 data-i18n="home.title">What do you want to do?</h2>
-      <p class="lead" data-i18n="home.lead">Pick a tool below. Everything runs in your browser.</p>
+    <div class="hero">
+      <p class="eyebrow" data-i18n="home.eyebrow">Free &middot; no upload &middot; no sign-up</p>
+      <h2 data-i18n="home.h1">Everyday PDF and image jobs, done on your device</h2>
+      <p class="hero-sub" data-i18n="home.sub">Shrink a PDF, resize a photo, cut out a background and put a new one behind it. Nothing is uploaded, nothing is stored on a server.</p>
     </div>
     <div class="home-cards">
       <button type="button" class="home-card" data-view="pdf">
-        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
         <b data-i18n="home.pdf">PDF tools</b>
-        <small data-i18n="home.pdf.desc">Compress, edit, OCR, convert</small>
+        <small data-i18n="home.pdf.desc">Compress, OCR, convert</small>
+        <span class="hc-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="home-card" data-view="resize">
-        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M21 21l-6-6M21 14v7h-7"/></svg></span>
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M21 21l-6-6M21 14v7h-7"/></svg></span>
         <b data-i18n="home.resize">Resize image</b>
         <small data-i18n="home.resize.desc">Width, percent or file size</small>
+        <span class="hc-go" aria-hidden="true">&rarr;</span>
       </button>
       <button type="button" class="home-card" data-view="image">
-        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
         <b data-i18n="home.image">Image edit</b>
         <small data-i18n="home.image.desc">Crop, background, brightness</small>
+        <span class="hc-go" aria-hidden="true">&rarr;</span>
       </button>
+    </div>
+    <div class="trust">
+      <div><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="home.t1">Files never leave your device</span></div>
+      <div><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="home.t2">No sign-up, no watermark</span></div>
+      <div><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="home.t3">Free, as often as you like</span></div>
     </div>
   </section>
   <section id="view-pdf" class="view">
-    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.pdf">PDF tools</b></div>
+    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><span class="sep">/</span><b data-i18n="home.pdf">PDF tools</b></div>
     <nav class="tabs">
       <button class="tab active" data-tool="compress" data-i18n="nav.compress">Compress</button>
-      <button class="tab" data-tool="edit" data-i18n="nav.edit">Edit PDF</button>
       <button class="tab" data-tool="ocr" data-i18n="nav.ocr">OCR</button>
       <button class="tab" data-tool="convert" data-i18n="nav.convert">Convert</button>
     </nav>
   <section class="tool active" id="tool-compress">
-    <h2 data-i18n="cmp.title">Compress PDF</h2>
+    <div class="tool-head">
+      <h2 data-i18n="cmp.title">Compress PDF</h2>
     <p class="lead" data-i18n="cmp.lead">Make a PDF smaller. Scans and image-heavy files usually shrink 50-90%.</p>
+    </div>
 
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
+    <details class="steps">
+      <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="cmp.step1">Choose a PDF file.</li>
         <li data-i18n="cmp.step2">Keep Recommended. It keeps text selectable and shrinks the images.</li>
         <li data-i18n="cmp.step3">If you need a specific size, pick a target size.</li>
         <li data-i18n="cmp.step4">Press Compress, check the new size, then download.</li>
       </ol>
-    </div>
+    </details>
 
-    <div class="card">
-      <label class="field">
-        <span data-i18n="cmp.file">PDF file</span>
+    <div class="work">
+      <div class="card">
+        <span class="panel-title" data-i18n="work.settings">Settings</span>
+        <label class="field">
+          <span data-i18n="cmp.file">PDF file</span>
         <input type="file" id="cmp-file" accept="application/pdf,.pdf">
       </label>
 
@@ -120,69 +132,31 @@
         </select>
       </label>
 
-      <button class="btn" id="cmp-run" data-i18n="cmp.run">Compress</button>
-      <div class="progress"><div class="bar" id="cmp-bar"></div></div>
-      <div class="status" id="cmp-status"></div>
-      <div class="results" id="cmp-results"></div>
-    </div>
-  </section>
-  <section class="tool" id="tool-edit">
-    <h2 data-i18n="ed.title">Edit PDF</h2>
-    <p class="lead" data-i18n="ed.lead">Write on the PDF, highlight, draw, add a box or whiteout, place a signature or image, delete pages. Then download a new PDF.</p>
-
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
-      <ol>
-        <li data-i18n="ed.step1">Choose a PDF file. Every page opens as a page you can write on.</li>
-        <li data-i18n="ed.step2">Pick a tool: Text, Highlight, Pen, Box, Whiteout or Image.</li>
-        <li data-i18n="ed.step3">Click or drag on the page where you want the mark. Undo removes the last one.</li>
-        <li data-i18n="ed.step4">Press Download new PDF. The original PDF is not changed.</li>
-      </ol>
-    </div>
-
-    <div class="card">
-      <label class="field">
-        <span data-i18n="ed.file">PDF file</span>
-        <input type="file" id="ed-file" accept="application/pdf,.pdf">
-      </label>
-
-      <div class="toolbar" id="ed-toolbar" style="display:none">
-        <button class="tbtn active" data-etool="text" data-i18n-title="ed.tool.text.t" title="Write text">Text</button>
-        <button class="tbtn" data-etool="highlight" data-i18n="ed.tool.highlight" title="Highlight">Highlight</button>
-        <button class="tbtn" data-etool="draw" data-i18n="ed.tool.draw" title="Pen">Pen</button>
-        <button class="tbtn" data-etool="box" data-i18n="ed.tool.box" title="Box">Box</button>
-        <button class="tbtn" data-etool="white" data-i18n="ed.tool.white" title="Whiteout">Whiteout</button>
-        <button class="tbtn" data-etool="image" data-i18n="ed.tool.image" data-i18n-title="ed.tool.image.t" title="Image or signature">Image</button>
-        <button class="tbtn ghost" id="ed-undo" data-i18n="ed.undo">Undo</button>
       </div>
-
-      <div class="toolbar" id="ed-style" style="display:none">
-        <label class="mini"><span data-i18n="ed.color">Colour</span><input type="color" id="ed-color" value="#e11d48"></label>
-        <label class="mini"><span><span data-i18n="ed.size">Thickness</span>: <b id="ed-size-val">4</b></span><input type="range" id="ed-size" min="1" max="24" value="4"></label>
-        <label class="mini" id="ed-img-wrap" style="display:none"><span data-i18n="ed.pickimage">Choose image</span><input type="file" id="ed-img" accept="image/*"></label>
-        <label class="mini"><span data-i18n="ed.delpage.label">Delete page</span><button class="tbtn ghost small" id="ed-delpage" data-i18n="ed.delpage.btn">Remove this page</button></label>
-      </div>
-
-      <div class="progress"><div class="bar" id="ed-bar"></div></div>
-      <div class="status" id="ed-status"></div>
-      <div id="ed-pages" class="pages"></div>
-      <button class="btn" id="ed-export" style="display:none" data-i18n="ed.export">Download new PDF</button>
-      <div class="results" id="ed-results"></div>
+      <aside class="card side">
+        <span class="panel-title" data-i18n="work.result">Result</span>
+        <button class="btn block" id="cmp-run" data-i18n="cmp.run">Compress</button>
+        <div class="progress"><div class="bar" id="cmp-bar"></div></div>
+        <div class="status" id="cmp-status"></div>
+        <div class="results" id="cmp-results"></div>
+      </aside>
     </div>
   </section>
   <section class="tool" id="tool-ocr">
-    <h2 data-i18n="ocr.title">OCR - text from a photo</h2>
+    <div class="tool-head">
+      <h2 data-i18n="ocr.title">OCR - text from a photo</h2>
     <p class="lead" data-i18n="ocr.lead">Pull the text out of an image or a PDF. English and Hindi.</p>
+    </div>
 
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
+    <details class="steps">
+      <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="ocr.step1">Choose an image or a PDF.</li>
         <li data-i18n="ocr.step2">Pick the language of the text. For mixed pages choose English + Hindi.</li>
         <li data-i18n="ocr.step3">Press Extract text. The first run downloads the language file once.</li>
         <li data-i18n="ocr.step4">Copy the text or download it as .txt.</li>
       </ol>
-    </div>
+    </details>
 
     <div class="card">
       <label class="field">
@@ -214,18 +188,20 @@
     </div>
   </section>
   <section class="tool" id="tool-convert">
-    <h2 data-i18n="cv.title">Convert</h2>
+    <div class="tool-head">
+      <h2 data-i18n="cv.title">Convert</h2>
     <p class="lead" data-i18n="cv.lead">PDF to image, images to PDF, PDF to Word, PDF to text.</p>
+    </div>
 
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
+    <details class="steps">
+      <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="cv.step1">Pick a tab for the conversion you need.</li>
         <li data-i18n="cv.step2">Choose the file. For images to PDF you can pick several at once.</li>
         <li data-i18n="cv.step3">Set the format, page size or pages if you need to.</li>
         <li data-i18n="cv.step4">Press the button and download the result.</li>
       </ol>
-    </div>
+    </details>
 
     <div class="subtabs">
       <button class="stab active" data-sub="p2i" data-i18n="cv.tab.p2i">PDF to image</button>
@@ -286,18 +262,20 @@
   <section id="view-resize" class="view">
     <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.resize">Resize image</b></div>
   <section class="tool active" id="tool-resize">
-    <h2 data-i18n="rz.title">Resize image</h2>
+    <div class="tool-head">
+      <h2 data-i18n="rz.title">Resize image</h2>
     <p class="lead" data-i18n="rz.lead">Change the width and height of a photo. Several photos at once is fine.</p>
+    </div>
 
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
+    <details class="steps">
+      <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="rz.step1">Choose one or more images.</li>
         <li data-i18n="rz.step2">Pick how to resize: by width, by percent, or fit inside a box.</li>
         <li data-i18n="rz.step3">Choose the output format and quality.</li>
         <li data-i18n="rz.step4">Press Resize and download. Several images come as a ZIP.</li>
       </ol>
-    </div>
+    </details>
 
     <div class="card">
       <label class="field"><span data-i18n="rz.images">Images</span><input type="file" id="rz-file" accept="image/*" multiple></label>
@@ -329,17 +307,19 @@
   <section id="view-image" class="view">
     <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.image">Image edit</b></div>
   <section class="tool active" id="tool-image">
-    <h2 data-i18n="ie.title">Image editor</h2>
-    <p class="lead" data-i18n="ie.lead">Crop, remove the background, put a new one behind, and adjust the light - then download once.</p>
+    <div class="tool-head">
+      <h2 data-i18n="ie.title">Image editor</h2>
+      <p class="lead" data-i18n="ie.lead">Crop, remove the background, put a new one behind, and adjust the light - then download once.</p>
+    </div>
 
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
+    <details class="steps">
+      <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="ie.step1">Choose a photo.</li>
         <li data-i18n="ie.step2">Crop it, remove the background, adjust the light - in that order, on one screen.</li>
         <li data-i18n="ie.step3">Press Download to save the finished image.</li>
       </ol>
-    </div>
+    </details>
 
     <div class="card">
       <label class="field">
@@ -348,75 +328,78 @@
       </label>
 
       <div id="ie-work" style="display:none">
-        <div class="ie-stage"><canvas id="ie-canvas"></canvas></div>
-        <div class="hint" id="ie-dims"></div>
-
-        <div class="ie-step">
-          <b data-i18n="ie.crop.title">1. Crop</b>
-          <div class="chips" id="ie-ratios">
-            <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
-            <button type="button" class="chip" data-ratio="1">1:1</button>
-            <button type="button" class="chip" data-ratio="1.3333">4:3</button>
-            <button type="button" class="chip" data-ratio="0.75">3:4</button>
-            <button type="button" class="chip" data-ratio="1.7778">16:9</button>
-            <button type="button" class="chip" data-ratio="0.5625">9:16</button>
-            <button type="button" class="chip" data-ratio="1.4142">A4</button>
+        <div class="ie-grid">
+          <div>
+            <div class="ie-stage"><canvas id="ie-canvas"></canvas></div>
+            <div class="hint" id="ie-dims"></div>
           </div>
-          <div class="row">
-            <button type="button" class="btn ghost small" id="ie-crop-apply" data-i18n="ie.crop.apply">Apply crop</button>
-            <button type="button" class="btn ghost small" id="ie-crop-reset" data-i18n="ie.crop.reset">Reset crop</button>
+
+          <div class="ie-side">
+            <section class="step-card">
+              <b><span data-i18n="ie.crop.title">1. Crop</span></b>
+              <div class="chips" id="ie-ratios">
+                <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
+                <button type="button" class="chip" data-ratio="1">1:1</button>
+                <button type="button" class="chip" data-ratio="1.3333">4:3</button>
+                <button type="button" class="chip" data-ratio="0.75">3:4</button>
+                <button type="button" class="chip" data-ratio="1.7778">16:9</button>
+                <button type="button" class="chip" data-ratio="0.5625">9:16</button>
+                <button type="button" class="chip" data-ratio="1.4142">A4</button>
+              </div>
+              <div class="row" style="margin-top:12px">
+                <button type="button" class="btn ghost small" id="ie-crop-apply" data-i18n="ie.crop.apply">Apply crop</button>
+                <button type="button" class="btn ghost small" id="ie-crop-reset" data-i18n="ie.crop.reset">Reset crop</button>
+              </div>
+            </section>
+
+            <section class="step-card">
+              <b><span data-i18n="ie.bg.title">2. Background</span></b>
+              <button type="button" class="btn small block" id="ie-bg-run" data-i18n="bg.run">Remove background</button>
+              <div class="chips" id="ie-bgopts" style="margin-top:10px">
+                <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
+                <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
+                <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <label class="field small" id="ie-color-wrap" style="display:none">
+                  <span data-i18n="bg.bg.pick">Colour</span>
+                  <input type="color" id="ie-color" value="#ffffff">
+                </label>
+                <label class="field small" id="ie-bgfile-wrap" style="display:none">
+                  <span data-i18n="bg.bg.pickimage">Background image</span>
+                  <input type="file" id="ie-bgfile" accept="image/*">
+                </label>
+              </div>
+            </section>
+
+            <section class="step-card">
+              <b><span data-i18n="ie.adjust.title">3. Brightness and contrast</span></b>
+              <label class="field small" style="margin-bottom:12px"><span data-i18n="ad.brightness">Brightness</span>
+                <input type="range" id="ie-brightness" min="40" max="180" step="1" value="100">
+              </label>
+              <label class="field small" style="margin-bottom:12px"><span data-i18n="ad.contrast">Contrast</span>
+                <input type="range" id="ie-contrast" min="40" max="200" step="1" value="100">
+              </label>
+              <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
+                <input type="range" id="ie-saturation" min="0" max="200" step="1" value="100">
+              </label>
+              <div class="row" style="margin-top:12px">
+                <button type="button" class="btn ghost small" id="ie-adjust-reset" data-i18n="ad.reset">Reset</button>
+              </div>
+            </section>
+
+            <div class="dl-bar">
+              <label class="field small"><span data-i18n="cr.format">Format</span>
+                <select id="ie-format">
+                  <option value="image/png">PNG</option>
+                  <option value="image/jpeg">JPEG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </label>
+              <button class="btn" id="ie-download" data-i18n="ie.download">Download</button>
+            </div>
           </div>
         </div>
-
-        <div class="ie-step">
-          <b data-i18n="ie.bg.title">2. Background</b>
-          <div class="row">
-            <button type="button" class="btn small" id="ie-bg-run" data-i18n="bg.run">Remove background</button>
-          </div>
-          <div class="chips" id="ie-bgopts">
-            <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
-            <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
-            <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
-          </div>
-          <div class="row">
-            <label class="field small" id="ie-color-wrap" style="display:none">
-              <span data-i18n="bg.bg.pick">Colour</span>
-              <input type="color" id="ie-color" value="#ffffff">
-            </label>
-            <label class="field small" id="ie-bgfile-wrap" style="display:none">
-              <span data-i18n="bg.bg.pickimage">Background image</span>
-              <input type="file" id="ie-bgfile" accept="image/*">
-            </label>
-          </div>
-        </div>
-
-        <div class="ie-step">
-          <b data-i18n="ie.adjust.title">3. Brightness and contrast</b>
-          <label class="field small"><span data-i18n="ad.brightness">Brightness</span>
-            <input type="range" id="ie-brightness" min="40" max="180" step="1" value="100">
-          </label>
-          <label class="field small"><span data-i18n="ad.contrast">Contrast</span>
-            <input type="range" id="ie-contrast" min="40" max="200" step="1" value="100">
-          </label>
-          <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
-            <input type="range" id="ie-saturation" min="0" max="200" step="1" value="100">
-          </label>
-          <div class="row">
-            <button type="button" class="btn ghost small" id="ie-adjust-reset" data-i18n="ad.reset">Reset</button>
-          </div>
-        </div>
-
-        <div class="row">
-          <label class="field small"><span data-i18n="cr.format">Format</span>
-            <select id="ie-format">
-              <option value="image/png">PNG</option>
-              <option value="image/jpeg">JPEG</option>
-              <option value="image/webp">WebP</option>
-            </select>
-          </label>
-        </div>
-
-        <button class="btn" id="ie-download" data-i18n="ie.download">Download</button>
       </div>
 
       <div class="status" id="ie-status"></div>
@@ -447,7 +430,6 @@
 <script src="core.js"></script>
 <script src="compressor.js"></script>
 <script src="compress.js"></script>
-<script src="editor.js"></script>
 <script src="ocr.js"></script>
 <script src="convert.js"></script>
 <script src="resize.js"></script>

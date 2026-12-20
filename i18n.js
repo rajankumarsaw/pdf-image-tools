@@ -232,7 +232,7 @@ Object.assign(STR, {
   'home.title': ['What do you want to do?', 'आपको क्या करना है?'],
   'home.lead': ['Pick a tool below. Everything runs in your browser.', 'नीचे से टूल चुनें। सब कुछ आपके ब्राउज़र में चलता है।'],
   'home.pdf': ['PDF tools', 'PDF टूल्स'],
-  'home.pdf.desc': ['Compress, edit, OCR, convert', 'कंप्रेस, एडिट, OCR, कन्वर्ट'],
+  'home.pdf.desc': ['Compress, OCR, convert', 'कंप्रेस, OCR, कन्वर्ट'],
   'home.resize': ['Resize image', 'इमेज रीसाइज़'],
   'home.resize.desc': ['Width, percent or file size', 'चौड़ाई, प्रतिशत या फ़ाइल साइज़'],
   'home.image': ['Image edit', 'इमेज एडिट'],
@@ -306,6 +306,18 @@ Object.assign(STR, {
   'bg.download': ['Download', 'डाउनलोड'],
   'bg.saved': ['Saved. Download it below.', 'सेव हो गया। नीचे से डाउनलोड करें।'],
   'bg.done': ['Background removed. Now pick a new background.', 'बैकग्राउंड हट गया। अब नया बैकग्राउंड चुनें।']
+});
+
+/* ---------- redesign: hero, section labels ---------- */
+Object.assign(STR, {
+  'home.eyebrow': ['Free \u00b7 no upload \u00b7 no sign-up', 'फ्री \u00b7 कोई अपलोड नहीं \u00b7 साइन-अप नहीं'],
+  'home.h1': ['Everyday PDF and image jobs, done on your device', 'रोज़मर्रा के PDF और इमेज के काम, आपके डिवाइस पर'],
+  'home.sub': ['Shrink a PDF, resize a photo, cut out a background and put a new one behind it. Nothing is uploaded, nothing is stored on a server.', 'PDF छोटा करें, फोटो रीसाइज़ करें, बैकग्राउंड हटाकर नया लगाएं। कुछ भी अपलोड नहीं होता, सर्वर पर कुछ सेव नहीं होता।'],
+  'home.t1': ['Files never leave your device', 'फ़ाइलें आपके डिवाइस से बाहर नहीं जातीं'],
+  'home.t2': ['No sign-up, no watermark', 'कोई साइन-अप नहीं, कोई वॉटरमार्क नहीं'],
+  'home.t3': ['Free, as often as you like', 'फ्री, जितनी बार चाहें'],
+  'work.settings': ['Settings', 'सेटिंग्स'],
+  'work.result': ['Result', 'नतीजा']
 });
 
 /* ---------- engine ---------- */
