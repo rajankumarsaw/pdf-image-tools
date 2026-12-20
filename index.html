@@ -25,29 +25,49 @@
   </div>
 </header>
 
-<nav id="tabs" class="wrap">
-  <button class="tab active" data-tool="compress" data-i18n="nav.compress">Compress</button>
-  <button class="tab" data-tool="edit" data-i18n="nav.edit">Edit PDF</button>
-  <button class="tab" data-tool="ocr" data-i18n="nav.ocr">OCR</button>
-  <button class="tab" data-tool="convert" data-i18n="nav.convert">Convert</button>
-  <button class="tab" data-tool="resize" data-i18n="nav.resize">Resize</button>
-  <button class="tab" data-tool="bg" data-i18n="nav.bg">Remove background</button>
-</nav>
-
 <main class="wrap">
-
-  <!-- ================= COMPRESS ================= -->
+  <section id="view-home" class="view active">
+    <div class="home-intro">
+      <h2 data-i18n="home.title">What do you want to do?</h2>
+      <p class="lead" data-i18n="home.lead">Pick a tool below. Everything runs in your browser.</p>
+    </div>
+    <div class="home-cards">
+      <button type="button" class="home-card" data-view="pdf">
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
+        <b data-i18n="home.pdf">PDF tools</b>
+        <small data-i18n="home.pdf.desc">Compress, edit, OCR, convert</small>
+      </button>
+      <button type="button" class="home-card" data-view="resize">
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="14" height="14" rx="2"/><path d="M21 21l-6-6M21 14v7h-7"/></svg></span>
+        <b data-i18n="home.resize">Resize image</b>
+        <small data-i18n="home.resize.desc">Width, percent or file size</small>
+      </button>
+      <button type="button" class="home-card" data-view="image">
+        <span class="hc-ico"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
+        <b data-i18n="home.image">Image edit</b>
+        <small data-i18n="home.image.desc">Crop, background, brightness</small>
+      </button>
+    </div>
+  </section>
+  <section id="view-pdf" class="view">
+    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.pdf">PDF tools</b></div>
+    <nav class="tabs">
+      <button class="tab active" data-tool="compress" data-i18n="nav.compress">Compress</button>
+      <button class="tab" data-tool="edit" data-i18n="nav.edit">Edit PDF</button>
+      <button class="tab" data-tool="ocr" data-i18n="nav.ocr">OCR</button>
+      <button class="tab" data-tool="convert" data-i18n="nav.convert">Convert</button>
+    </nav>
   <section class="tool active" id="tool-compress">
     <h2 data-i18n="cmp.title">Compress PDF</h2>
-    <p class="lead" data-i18n="cmp.lead">Reduce the file size of a PDF. Nothing leaves your device.</p>
+    <p class="lead" data-i18n="cmp.lead">Make a PDF smaller. Scans and image-heavy files usually shrink 50-90%.</p>
 
     <div class="steps">
       <b data-i18n="steps.title">How to use</b>
       <ol>
         <li data-i18n="cmp.step1">Choose a PDF file.</li>
-        <li data-i18n="cmp.step2">Pick a mode: Balanced keeps text selectable, Strong gives the smallest size.</li>
-        <li data-i18n="cmp.step3">For Strong, set quality (DPI). Lower DPI means a smaller file.</li>
-        <li data-i18n="cmp.step4">Press Compress, then download the new PDF.</li>
+        <li data-i18n="cmp.step2">Keep Recommended. It keeps text selectable and shrinks the images.</li>
+        <li data-i18n="cmp.step3">If you need a specific size, pick a target size.</li>
+        <li data-i18n="cmp.step4">Press Compress, check the new size, then download.</li>
       </ol>
     </div>
 
@@ -58,28 +78,41 @@
       </label>
 
       <div class="field">
-        <span data-i18n="cmp.mode">Compression mode</span>
+        <span data-i18n="cmp.mode">Mode</span>
         <div class="choices">
-          <label class="choice"><input type="radio" name="cmp-mode" value="lossless" checked>
-            <span><b data-i18n="cmp.balanced">Balanced</b><small data-i18n="cmp.balanced.desc">Text stays selectable. Size drops a little.</small></span></label>
+          <label class="choice"><input type="radio" name="cmp-mode" value="auto" checked>
+            <span><b data-i18n="cmp.auto">Recommended</b><small data-i18n="cmp.auto.desc">Text stays selectable, pictures are optimised.</small></span></label>
           <label class="choice"><input type="radio" name="cmp-mode" value="raster">
-            <span><b data-i18n="cmp.strong">Strong</b><small data-i18n="cmp.strong.desc">Pages become images. Much smaller, but text is no longer selectable.</small></span></label>
+            <span><b data-i18n="cmp.strong">Smallest</b><small data-i18n="cmp.strong.desc">Pages become images. Smallest file, text no longer selectable.</small></span></label>
+          <label class="choice"><input type="radio" name="cmp-mode" value="lossless">
+            <span><b data-i18n="cmp.lossless">Lossless</b><small data-i18n="cmp.lossless.desc">Only cleans the file. Text and pictures untouched.</small></span></label>
         </div>
       </div>
 
       <div class="row" id="cmp-strong-opts" style="display:none">
-        <label class="field small"><span data-i18n="cmp.quality">Quality</span>
+        <label class="field small"><span data-i18n="cmp.quality">Image quality</span>
           <select id="cmp-dpi">
-            <option value="100" data-i18n="cmp.dpi.100">100 DPI (smallest)</option>
-            <option value="130" selected data-i18n="cmp.dpi.130">130 DPI (balanced)</option>
-            <option value="160" data-i18n="cmp.dpi.160">160 DPI (sharp)</option>
-            <option value="200" data-i18n="cmp.dpi.200">200 DPI (sharpest, large)</option>
+            <option value="110" data-i18n="cmp.dpi.110">Small (110 DPI)</option>
+            <option value="150" selected data-i18n="cmp.dpi.150">Balanced (150 DPI)</option>
+            <option value="200" data-i18n="cmp.dpi.200">Sharp (200 DPI)</option>
           </select>
         </label>
         <label class="field small"><span>JPEG: <b id="cmp-q-val">0.65</b></span>
-          <input type="range" id="cmp-quality" min="0.3" max="0.95" step="0.05" value="0.65">
+          <input type="range" id="cmp-quality" min="0.35" max="0.9" step="0.05" value="0.65">
         </label>
       </div>
+
+      <label class="field small">
+        <span data-i18n="cmp.target">Target size (optional)</span>
+        <select id="cmp-target">
+          <option value="0" data-i18n="cmp.target.none">No target</option>
+          <option value="204800">200 KB</option>
+          <option value="512000">500 KB</option>
+          <option value="1048576">1 MB</option>
+          <option value="2097152">2 MB</option>
+          <option value="5242880">5 MB</option>
+        </select>
+      </label>
 
       <button class="btn" id="cmp-run" data-i18n="cmp.run">Compress</button>
       <div class="progress"><div class="bar" id="cmp-bar"></div></div>
@@ -87,8 +120,6 @@
       <div class="results" id="cmp-results"></div>
     </div>
   </section>
-
-  <!-- ================= EDIT ================= -->
   <section class="tool" id="tool-edit">
     <h2 data-i18n="ed.title">Edit PDF</h2>
     <p class="lead" data-i18n="ed.lead">Write on the PDF, highlight, draw, add a box or whiteout, place a signature or image, delete pages. Then download a new PDF.</p>
@@ -133,8 +164,6 @@
       <div class="results" id="ed-results"></div>
     </div>
   </section>
-
-  <!-- ================= OCR ================= -->
   <section class="tool" id="tool-ocr">
     <h2 data-i18n="ocr.title">OCR - text from a photo</h2>
     <p class="lead" data-i18n="ocr.lead">Pull the text out of an image or a PDF. English and Hindi.</p>
@@ -178,8 +207,6 @@
       </div>
     </div>
   </section>
-
-  <!-- ================= CONVERT ================= -->
   <section class="tool" id="tool-convert">
     <h2 data-i18n="cv.title">Convert</h2>
     <p class="lead" data-i18n="cv.lead">PDF to image, images to PDF, PDF to Word, PDF to text.</p>
@@ -249,8 +276,9 @@
       <div class="results" id="p2t-results"></div>
     </div>
   </section>
-
-  <!-- ================= RESIZE ================= -->
+  </section>
+  <section id="view-resize" class="view">
+    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.resize">Resize image</b></div>
   <section class="tool" id="tool-resize">
     <h2 data-i18n="rz.title">Resize image</h2>
     <p class="lead" data-i18n="rz.lead">Change the width and height of a photo. Several photos at once is fine.</p>
@@ -291,44 +319,181 @@
       <div class="results" id="rz-results"></div>
     </div>
   </section>
-
-  <!-- ================= BG REMOVE ================= -->
-  <section class="tool" id="tool-bg">
-    <h2 data-i18n="bg.title">Remove background</h2>
-    <p class="lead" data-i18n="bg.lead">Remove the background of a photo and get a transparent PNG.</p>
+  </section>
+  <section id="view-image" class="view">
+    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.image">Image edit</b></div>
+    <nav class="tabs">
+      <button class="tab active" data-tool="crop" data-i18n="nav.crop">Crop</button>
+      <button class="tab" data-tool="adjust" data-i18n="nav.adjust">Brightness</button>
+      <button class="tab" data-tool="bg" data-i18n="nav.bg">Background</button>
+    </nav>
+  <section class="tool active" id="tool-crop">
+    <h2 data-i18n="cr.title">Crop image</h2>
+    <p class="lead" data-i18n="cr.lead">Drag the box over the part you want to keep.</p>
 
     <div class="steps">
       <b data-i18n="steps.title">How to use</b>
       <ol>
-        <li data-i18n="bg.step1">Choose an image.</li>
-        <li data-i18n="bg.step2">Pick Auto (AI) for any photo, or Plain background for a photo with one flat colour.</li>
-        <li data-i18n="bg.step3">Press Remove background. The first AI run downloads the model once.</li>
-        <li data-i18n="bg.step4">Download the transparent PNG.</li>
+        <li data-i18n="cr.step1">Choose an image.</li>
+        <li data-i18n="cr.step2">Drag the corners to set the crop. Pick a ratio if you need a fixed shape.</li>
+        <li data-i18n="cr.step3">Press Crop and download.</li>
       </ol>
     </div>
 
     <div class="card">
-      <label class="field"><span data-i18n="bg.image">Image</span><input type="file" id="bg-file" accept="image/*"></label>
-      <div class="row">
-        <label class="field small"><span data-i18n="bg.mode">Mode</span>
-          <select id="bg-mode">
-            <option value="ai" selected data-i18n="bg.mode.ai">Auto (AI) - works on any photo</option>
-            <option value="plain" data-i18n="bg.mode.plain">Plain background - one flat colour (instant)</option>
+      <label class="field">
+        <span data-i18n="cr.file">Image</span>
+        <input type="file" id="cr-file" accept="image/*">
+      </label>
+
+      <div class="row" id="cr-tools" style="display:none">
+        <div class="chips" id="cr-ratios">
+          <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
+          <button type="button" class="chip" data-ratio="1">1:1</button>
+          <button type="button" class="chip" data-ratio="1.3333">4:3</button>
+          <button type="button" class="chip" data-ratio="0.75">3:4</button>
+          <button type="button" class="chip" data-ratio="1.7778">16:9</button>
+          <button type="button" class="chip" data-ratio="0.5625">9:16</button>
+          <button type="button" class="chip" data-ratio="1.4142">A4</button>
+        </div>
+      </div>
+
+      <div class="crop-stage" id="cr-stage" style="display:none">
+        <canvas id="cr-canvas"></canvas>
+      </div>
+
+      <div class="row" id="cr-out-row" style="display:none">
+        <label class="field small"><span data-i18n="cr.format">Format</span>
+          <select id="cr-format">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
           </select>
         </label>
-        <label class="field small" id="bg-tol-wrap" style="display:none"><span><span data-i18n="bg.tolerance">Tolerance</span>: <b id="bg-tol-val">30</b></span><input type="range" id="bg-tol" min="5" max="120" value="30"></label>
+        <span class="hint" id="cr-size"></span>
       </div>
+
+      <button class="btn" id="cr-apply" style="display:none" data-i18n="cr.apply">Crop and download</button>
+      <div class="status" id="cr-status"></div>
+      <div class="results" id="cr-results"></div>
+    </div>
+  </section>
+  <section class="tool" id="tool-adjust">
+    <h2 data-i18n="ad.title">Brightness and contrast</h2>
+    <p class="lead" data-i18n="ad.lead">Lighten a dark photo, fix a faded scan, then download.</p>
+
+    <div class="steps">
+      <b data-i18n="steps.title">How to use</b>
+      <ol>
+        <li data-i18n="ad.step1">Choose an image.</li>
+        <li data-i18n="ad.step2">Move the sliders until it looks right.</li>
+        <li data-i18n="ad.step3">Press Download.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <label class="field">
+        <span data-i18n="ad.file">Image</span>
+        <input type="file" id="ad-file" accept="image/*">
+      </label>
+
+      <div id="ad-tools" style="display:none">
+        <label class="field small"><span data-i18n="ad.brightness">Brightness</span>
+          <input type="range" id="ad-brightness" min="40" max="180" step="1" value="100">
+        </label>
+        <label class="field small"><span data-i18n="ad.contrast">Contrast</span>
+          <input type="range" id="ad-contrast" min="40" max="200" step="1" value="100">
+        </label>
+        <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
+          <input type="range" id="ad-saturation" min="0" max="200" step="1" value="100">
+        </label>
+        <div class="row">
+          <button type="button" class="btn ghost small" id="ad-reset" data-i18n="ad.reset">Reset</button>
+          <label class="field small"><span data-i18n="cr.format">Format</span>
+            <select id="ad-format">
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/png">PNG</option>
+              <option value="image/webp">WebP</option>
+            </select>
+          </label>
+        </div>
+        <div class="crop-stage"><canvas id="ad-canvas"></canvas></div>
+        <button class="btn" id="ad-download" data-i18n="ad.download">Download</button>
+      </div>
+      <div class="status" id="ad-status"></div>
+      <div class="results" id="ad-results"></div>
+    </div>
+  </section>
+  <section class="tool" id="tool-bg">
+    <h2 data-i18n="bg.title">Background remover</h2>
+    <p class="lead" data-i18n="bg.lead">Remove the background, then keep it transparent, fill it with a colour, or put your own picture behind.</p>
+
+    <div class="steps">
+      <b data-i18n="steps.title">How to use</b>
+      <ol>
+        <li data-i18n="bg.step1">Choose a photo.</li>
+        <li data-i18n="bg.step2">Press Remove background.</li>
+        <li data-i18n="bg.step3">Pick a new background: transparent, colour or your own image.</li>
+        <li data-i18n="bg.step4">Press Download.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <label class="field">
+        <span data-i18n="bg.image">Image</span>
+        <input type="file" id="bg-file" accept="image/*">
+      </label>
+
+      <label class="field small">
+        <span data-i18n="bg.mode">Mode</span>
+        <select id="bg-mode">
+          <option value="ai" data-i18n="bg.mode.ai">Auto (AI) - any photo</option>
+          <option value="plain" data-i18n="bg.mode.plain">One flat colour background (instant)</option>
+        </select>
+      </label>
+      <label class="field small" id="bg-tol-wrap" style="display:none">
+        <span data-i18n="bg.tolerance">Tolerance</span>
+        <input type="range" id="bg-tol" min="5" max="120" step="1" value="40">
+      </label>
+
       <button class="btn" id="bg-run" data-i18n="bg.run">Remove background</button>
       <div class="progress"><div class="bar" id="bg-bar"></div></div>
       <div class="status" id="bg-status"></div>
-      <div class="bg-preview"><canvas id="bg-canvas"></canvas></div>
+
+      <div class="crop-stage" id="bg-stage" style="display:none"><canvas id="bg-canvas"></canvas></div>
+
+      <div id="bg-after" style="display:none">
+        <div class="field">
+          <span data-i18n="bg.newbg">New background</span>
+          <div class="chips" id="bg-bgopts">
+            <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
+            <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
+            <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
+          </div>
+        </div>
+        <div class="row">
+          <label class="field small" id="bg-color-wrap" style="display:none">
+            <span data-i18n="bg.bg.pick">Colour</span>
+            <input type="color" id="bg-color" value="#ffffff">
+          </label>
+          <label class="field small" id="bg-img-wrap" style="display:none">
+            <span data-i18n="bg.bg.pickimage">Background image</span>
+            <input type="file" id="bg-bgfile" accept="image/*">
+          </label>
+        </div>
+        <button class="btn" id="bg-download" data-i18n="bg.download">Download</button>
+      </div>
       <div class="results" id="bg-results"></div>
     </div>
   </section>
+  </section>
 </main>
 
-<footer>
-  <div class="wrap" data-i18n="common.footer">All processing happens in your browser. No files are uploaded, no account needed.</div>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>&copy; <span id="year">2026</span> Rajan Kumar Saw</p>
+    <p class="footer-note" data-i18n="common.footer">All processing happens in your browser. No files are uploaded, no account needed.</p>
+  </div>
 </footer>
 
 <script type="importmap">
@@ -343,11 +508,14 @@
 <script src="vendor/tesseract.min.js"></script>
 <script src="i18n.js"></script>
 <script src="core.js"></script>
+<script src="compressor.js"></script>
 <script src="compress.js"></script>
 <script src="editor.js"></script>
 <script src="ocr.js"></script>
 <script src="convert.js"></script>
 <script src="resize.js"></script>
+<script src="crop.js"></script>
+<script src="adjust.js"></script>
 <script src="bg.js"></script>
 <script type="module" src="bg-load.js"></script>
 </body>

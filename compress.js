@@ -1,14 +1,12 @@
 'use strict';
-/* PDF compress */
+/* PDF compress - UI on top of compressor.js */
 
 (function () {
-  const modeRadios = () => $$('input[name="cmp-mode"]');
-  const strongOpts = () => $('#cmp-strong-opts');
-
   document.addEventListener('DOMContentLoaded', () => {
-    modeRadios().forEach((r) =>
+    $$('input[name="cmp-mode"]').forEach((r) =>
       r.addEventListener('change', () => {
-        strongOpts().style.display = currentMode() === 'raster' ? 'flex' : 'none';
+        const el = $('#cmp-strong-opts');
+        if (el) el.style.display = currentMode() === 'raster' ? 'flex' : 'none';
       })
     );
     const q = $('#cmp-quality');
@@ -18,83 +16,57 @@
   });
 
   function currentMode() {
-    const r = modeRadios().find((x) => x.checked);
-    return r ? r.value : 'lossless';
-  }
-
-  async function rasterizeToPdf(bytes, dpi, quality, onProgress) {
-    const doc = await pdfjsDoc(bytes);
-    const out = await PDFLib.PDFDocument.create();
-    for (let i = 1; i <= doc.numPages; i++) {
-      const page = await doc.getPage(i);
-      const scale = dpi / 72;
-      const vp = page.getViewport({ scale });
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.floor(vp.width));
-      canvas.height = Math.max(1, Math.floor(vp.height));
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
-      const blob = await canvasToBlob(canvas, 'image/jpeg', quality);
-      const jpg = await out.embedJpg(new Uint8Array(await blob.arrayBuffer()));
-      const wPt = vp.width / scale;
-      const hPt = vp.height / scale;
-      const p = out.addPage([wPt, hPt]);
-      p.drawImage(jpg, { x: 0, y: 0, width: wPt, height: hPt });
-      onProgress(Math.round((i / doc.numPages) * 90));
-      canvas.width = canvas.height = 0;
-    }
-    return out.save({ useObjectStreams: true });
+    const r = $$('input[name="cmp-mode"]').find((x) => x.checked);
+    return r ? r.value : 'auto';
   }
 
   async function compressRun() {
     const file = $('#cmp-file').files[0];
     if (!file) return setStatus('#cmp-status', t('cmp.err.nofile'), 'warn');
+    if (!window.PDFCompressor) return setStatus('#cmp-status', t('cmp.err.engine'), 'err');
     clearResults('#cmp-results');
-    setBar('#cmp-bar', 5);
+    const btn = $('#cmp-run');
+    btn.disabled = true;
+    setBar('#cmp-bar', 3);
     setStatus('#cmp-status', t('cmp.working'));
-    $('#cmp-run').disabled = true;
     try {
       const bytes = await readAsArrayBuffer(file);
-      const original = bytes.byteLength;
-      let outBytes;
-      let mode = currentMode();
+      const mode = currentMode();
+      const opts = { mode };
       if (mode === 'raster') {
-        const dpi = parseInt($('#cmp-dpi').value, 10);
-        const q = parseFloat($('#cmp-quality').value);
-        outBytes = await rasterizeToPdf(bytes, dpi, q, (p) => setBar('#cmp-bar', p));
-      } else {
-        const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
-        doc.setTitle('');
-        doc.setSubject('');
-        doc.setKeywords([]);
-        doc.setProducer('pdf-tools');
-        doc.setCreator('pdf-tools');
-        outBytes = await doc.save({ useObjectStreams: true, addDefaultPage: false });
-        setBar('#cmp-bar', 90);
+        opts.dpi = parseInt($('#cmp-dpi').value, 10);
+        opts.quality = parseFloat($('#cmp-quality').value);
       }
+      const target = parseInt($('#cmp-target').value, 10);
+      if (target > 0) opts.targetBytes = target;
+      const res = await PDFCompressor.compress(bytes, opts, (p) => {
+        setBar('#cmp-bar', p.pct || 3);
+        if (p.stage === 'raster') setStatus('#cmp-status', t('cmp.rastering', { pct: p.pct }));
+        else if (p.stage === 'images') setStatus('#cmp-status', t('cmp.optimising'));
+      });
       setBar('#cmp-bar', 100);
-      const blob = new Blob([outBytes], { type: 'application/pdf' });
-      const saved = original - blob.size;
-      const pct = Math.round((saved / original) * 1000) / 10;
-      if (saved > 0) {
-        setStatus('#cmp-status', t('cmp.done', { from: fmtBytes(original), to: fmtBytes(blob.size), pct: pct }), 'ok');
-      } else if (mode === 'raster') {
-        setStatus('#cmp-status', t('cmp.bigger', { from: fmtBytes(original), to: fmtBytes(blob.size) }), 'warn');
+      const blob = new Blob([res.bytes], { type: 'application/pdf' });
+      if (res.label === 'original') {
+        setStatus('#cmp-status', t('cmp.already', { from: fmtBytes(res.original) }), 'warn');
       } else {
-        setStatus('#cmp-status', t('cmp.nogain', { from: fmtBytes(original), to: fmtBytes(blob.size) }), 'warn');
+        setStatus('#cmp-status', t('cmp.done', { from: fmtBytes(res.original), to: fmtBytes(res.size), pct: res.pct }), 'ok');
       }
+      const detail =
+        fmtBytes(res.original) +
+        ' → ' +
+        fmtBytes(res.size) +
+        (res.label === 'raster' ? ' · ' + res.dpi + ' DPI' : '') +
+        (res.grayscale ? ' · ' + t('cmp.gray') : '');
       addResult('#cmp-results', {
         name: baseName(file.name) + '-compressed.pdf',
-        detail: fmtBytes(original) + ' → ' + fmtBytes(blob.size),
+        detail,
         blob,
         filename: baseName(file.name) + '-compressed.pdf',
       });
     } catch (e) {
       setStatus('#cmp-status', errText(e), 'err');
     } finally {
-      $('#cmp-run').disabled = false;
+      btn.disabled = false;
     }
   }
 })();

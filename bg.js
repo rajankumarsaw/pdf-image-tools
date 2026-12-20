@@ -1,10 +1,12 @@
 'use strict';
-/* Background remover: AI (imgly) or plain-colour flood fill */
+/* Background remover: AI or plain-colour cutout, then a new background */
 
 (function () {
-  let current = null; // {blob, name}
+  const S = { file: null, img: null, cut: null, bgMode: 'none', bgImg: null };
 
   document.addEventListener('DOMContentLoaded', () => {
+    const f = $('#bg-file');
+    if (f) f.addEventListener('change', load);
     const mode = $('#bg-mode');
     if (mode)
       mode.addEventListener('change', () => {
@@ -14,20 +16,52 @@
     if (tol) tol.addEventListener('input', () => ($('#bg-tol-val').textContent = tol.value));
     const run = $('#bg-run');
     if (run) run.addEventListener('click', runRemove);
+    $$('#bg-bgopts .chip').forEach((b) =>
+      b.addEventListener('click', () => {
+        $$('#bg-bgopts .chip').forEach((x) => x.classList.toggle('active', x === b));
+        S.bgMode = b.dataset.bg;
+        $('#bg-color-wrap').style.display = S.bgMode === 'color' ? 'block' : 'none';
+        $('#bg-img-wrap').style.display = S.bgMode === 'image' ? 'block' : 'none';
+        compose();
+      })
+    );
+    const col = $('#bg-color');
+    if (col) col.addEventListener('input', compose);
+    const bf = $('#bg-bgfile');
+    if (bf)
+      bf.addEventListener('change', async () => {
+        const file = bf.files[0];
+        if (!file) return;
+        S.bgImg = await loadImage(URL.createObjectURL(file));
+        compose();
+      });
+    const dl = $('#bg-download');
+    if (dl) dl.addEventListener('click', downloadOut);
   });
 
-  function showCanvas(source) {
-    const cv = $('#bg-canvas');
-    const ctx = cv.getContext('2d');
-    const w = source.naturalWidth || source.width;
-    const h = source.naturalHeight || source.height;
-    cv.width = w;
-    cv.height = h;
-    ctx.clearRect(0, 0, w, h);
-    ctx.drawImage(source, 0, 0, w, h);
+  async function load() {
+    S.file = $('#bg-file').files[0];
+    if (!S.file) return;
+    clearResults('#bg-results');
+    S.cut = null;
+    S.bgImg = null;
+    try {
+      S.img = await loadImage(URL.createObjectURL(S.file));
+      const cv = $('#bg-canvas');
+      const maxW = Math.min(760, cv.parentElement.clientWidth || 700);
+      const sc = Math.min(1, maxW / S.img.naturalWidth);
+      cv.width = Math.round(S.img.naturalWidth * sc);
+      cv.height = Math.round(S.img.naturalHeight * sc);
+      cv.getContext('2d').drawImage(S.img, 0, 0, cv.width, cv.height);
+      $('#bg-stage').style.display = 'block';
+      $('#bg-after').style.display = 'none';
+      setStatus('#bg-status', '');
+    } catch (e) {
+      setStatus('#bg-status', errText(e), 'err');
+    }
   }
 
-  function plainRemove(img, tol) {
+  function plainCut(img, tol) {
     const c = document.createElement('canvas');
     c.width = img.naturalWidth;
     c.height = img.naturalHeight;
@@ -37,8 +71,6 @@
     const d = data.data;
     const w = c.width;
     const h = c.height;
-
-    // average border colour
     let r = 0, g = 0, b = 0, n = 0;
     const sample = (x, y) => {
       const i = (y * w + x) * 4;
@@ -47,7 +79,6 @@
     for (let x = 0; x < w; x += 2) { sample(x, 0); sample(x, h - 1); }
     for (let y = 0; y < h; y += 2) { sample(0, y); sample(w - 1, y); }
     r /= n; g /= n; b /= n;
-
     const limit = tol * tol * 3;
     const seen = new Uint8Array(w * h);
     const queue = new Int32Array(w * h);
@@ -56,10 +87,7 @@
       if (seen[idx]) return;
       const i = idx * 4;
       const dr = d[i] - r, dg = d[i + 1] - g, db = d[i + 2] - b;
-      if (dr * dr + dg * dg + db * db <= limit) {
-        seen[idx] = 1;
-        queue[qt++] = idx;
-      }
+      if (dr * dr + dg * dg + db * db <= limit) { seen[idx] = 1; queue[qt++] = idx; }
     };
     for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); }
     for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
@@ -77,6 +105,40 @@
     return c;
   }
 
+  /* tighten the mask and soften the edge so there is no white halo */
+  function improveEdges(canvas) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const lo = 16, hi = 240;
+    for (let i = 3; i < d.length; i += 4) {
+      let a = (d[i] - lo) / (hi - lo);
+      a = a < 0 ? 0 : a > 1 ? 1 : a;
+      d[i] = Math.round(a * 255);
+    }
+    const a0 = new Uint8Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) a0[p] = d[i + 3];
+    const a1 = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        let s = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const yy = y + dy, xx = x + dx;
+            if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
+            s += a0[yy * w + xx];
+            n++;
+          }
+        }
+        a1[y * w + x] = s / n;
+      }
+    }
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) d[i + 3] = a1[p];
+    ctx.putImageData(id, 0, 0);
+  }
+
   async function runRemove() {
     const file = $('#bg-file').files[0];
     if (!file) return setStatus('#bg-status', t('bg.err.nofile'), 'warn');
@@ -86,48 +148,96 @@
     setBar('#bg-bar', 5);
     const mode = $('#bg-mode').value;
     try {
-      const url = URL.createObjectURL(file);
-      const img = await loadImage(url);
-      let outBlob = null;
-      let outCanvas = null;
-
+      let cut = null;
       if (mode === 'plain') {
         setStatus('#bg-status', t('bg.working'));
-        outCanvas = plainRemove(img, parseInt($('#bg-tol').value, 10));
-        showCanvas(outCanvas);
-        outBlob = await canvasToBlob(outCanvas, 'image/png');
-        setBar('#bg-bar', 100);
+        cut = plainCut(S.img, parseInt($('#bg-tol').value, 10));
+        setBar('#bg-bar', 80);
       } else {
         if (!window.imglyRemoveBackground) {
           setStatus('#bg-status', t('bg.modelload'), 'warn');
-          for (let i = 0; i < 60 && !window.imglyRemoveBackground; i++) await new Promise((r) => setTimeout(r, 500));
+          for (let i = 0; i < 120 && !window.imglyRemoveBackground; i++) await new Promise((r) => setTimeout(r, 500));
         }
         if (!window.imglyRemoveBackground) throw new Error(t('bg.nomodel'));
         setStatus('#bg-status', t('bg.modeldownload'));
-        outBlob = await window.imglyRemoveBackground(file, {
+        const blob = await window.imglyRemoveBackground(file, {
           model: 'isnet_fp16',
           output: { format: 'image/png' },
           progress: (key, cur, total) => {
             if (total) {
               const pct = Math.round((cur / total) * 100);
-              setBar('#bg-bar', Math.min(95, pct));
-              setStatus('#bg-status', t('bg.downloading', { pct: pct }));
+              setBar('#bg-bar', Math.min(85, pct));
+              setStatus('#bg-status', t('bg.downloading', { pct }));
             }
           },
         });
-        setBar('#bg-bar', 95);
-        const outUrl = URL.createObjectURL(outBlob);
-        const outImg = await loadImage(outUrl);
-        showCanvas(outImg);
-        setBar('#bg-bar', 100);
+        const outImg = await loadImage(URL.createObjectURL(blob));
+        cut = document.createElement('canvas');
+        cut.width = outImg.naturalWidth;
+        cut.height = outImg.naturalHeight;
+        cut.getContext('2d').drawImage(outImg, 0, 0);
+        setBar('#bg-bar', 90);
       }
-      const name = baseName(file.name) + '-no-bg.png';
+      improveEdges(cut);
+      S.cut = cut;
+      S.bgMode = 'none';
+      $$('#bg-bgopts .chip').forEach((x) => x.classList.toggle('active', x.dataset.bg === 'none'));
+      $('#bg-color-wrap').style.display = 'none';
+      $('#bg-img-wrap').style.display = 'none';
+      compose();
+      $('#bg-after').style.display = 'block';
+      setBar('#bg-bar', 100);
       setStatus('#bg-status', t('bg.done'), 'ok');
-      addResult('#bg-results', { name, detail: 'PNG (transparent)', blob: outBlob, filename: name, preview: URL.createObjectURL(outBlob) });
     } catch (e) {
       setStatus('#bg-status', t('bg.fail', { msg: errText(e) }), 'err');
     } finally {
       btn.disabled = false;
     }
+  }
+
+  function cover(ctx, img, w, h) {
+    const s = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+    const dw = img.naturalWidth * s;
+    const dh = img.naturalHeight * s;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  function compose() {
+    if (!S.cut) return;
+    const cv = $('#bg-canvas');
+    const maxW = Math.min(760, cv.parentElement.clientWidth || 700);
+    const sc = Math.min(1, maxW / S.cut.width);
+    cv.width = Math.round(S.cut.width * sc);
+    cv.height = Math.round(S.cut.height * sc);
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    if (S.bgMode === 'color') {
+      ctx.fillStyle = $('#bg-color').value;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    } else if (S.bgMode === 'image' && S.bgImg) {
+      cover(ctx, S.bgImg, cv.width, cv.height);
+    }
+    ctx.drawImage(S.cut, 0, 0, cv.width, cv.height);
+  }
+
+  async function downloadOut() {
+    if (!S.cut) return;
+    const cv = document.createElement('canvas');
+    cv.width = S.cut.width;
+    cv.height = S.cut.height;
+    const ctx = cv.getContext('2d');
+    if (S.bgMode === 'color') {
+      ctx.fillStyle = $('#bg-color').value;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    } else if (S.bgMode === 'image' && S.bgImg) {
+      cover(ctx, S.bgImg, cv.width, cv.height);
+    }
+    ctx.drawImage(S.cut, 0, 0);
+    const fmt = S.bgMode === 'none' ? 'image/png' : 'image/jpeg';
+    const blob = await canvasToBlob(cv, fmt, 0.92);
+    const ext = fmt === 'image/png' ? 'png' : 'jpg';
+    const name = baseName(S.file.name) + '-no-bg.' + ext;
+    addResult('#bg-results', { name, detail: fmtBytes(blob.size), blob, filename: name, preview: URL.createObjectURL(blob) });
+    setStatus('#bg-status', t('bg.saved'), 'ok');
   }
 })();

@@ -137,3 +137,35 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
 .steps > b { display: block; font-size: 13px; letter-spacing: .02em; text-transform: uppercase; color: #55637a; margin-bottom: 6px; }
 .steps ol { margin: 0; padding-left: 20px; color: #3a4354; font-size: 14px; line-height: 1.55; }
 .steps li { margin: 2px 0; }
+
+/* ---- home + views ---- */
+.view{display:none}
+.view.active{display:block}
+.home-intro{margin:22px 0 6px}
+.home-intro h2{font-size:22px;margin:0 0 6px}
+.home-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin:18px 0 34px}
+.home-card{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:22px 20px;border:1px solid var(--line);border-radius:14px;background:var(--card);cursor:pointer;text-align:left;font:inherit;color:inherit;transition:border-color .15s,box-shadow .15s,transform .15s}
+.home-card:hover,.home-card:focus-visible{border-color:var(--brand);box-shadow:0 8px 22px rgba(37,99,235,.12);transform:translateY(-1px);outline:none}
+.home-card b{font-size:17px}
+.home-card small{color:var(--muted);font-size:13px;line-height:1.4}
+.hc-ico{display:flex;color:var(--brand);background:#eef4ff;border-radius:10px;padding:9px}
+.viewbar{display:flex;align-items:center;gap:12px;margin:16px 0 2px}
+.viewbar b{font-size:15px;color:#33415c}
+.back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;color:var(--brand);font:inherit;font-size:14px;cursor:pointer;padding:4px 2px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;margin-bottom:10px;-webkit-overflow-scrolling:touch}
+
+/* ---- chips ---- */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;color:#33415c;cursor:pointer}
+.chip.active{background:var(--brand);border-color:var(--brand);color:#fff}
+.hint{font-size:12.5px;color:var(--muted);align-self:center}
+
+/* ---- crop / edit stage ---- */
+.crop-stage{margin:14px 0;background:#f1f5f9;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;justify-content:center;overflow:auto}
+.crop-stage canvas{max-width:100%;height:auto;border-radius:8px;touch-action:none;display:block}
+
+/* ---- footer (same layout as the portfolio) ---- */
+.site-footer{border-top:1px solid var(--line);margin-top:34px;padding:26px 0}
+.footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);font-size:13.5px}
+.footer-inner p{margin:0}
+.footer-note{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12px}

@@ -144,11 +144,21 @@ function errText(e) {
 }
 
 /* Tabs */
+function showView(name) {
+  $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  $$('#tabs .tab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $$('#tabs .tab').forEach((b) => b.classList.toggle('active', b === btn));
-      $$('.tool').forEach((s) => s.classList.toggle('active', s.id === 'tool-' + btn.dataset.tool));
+  $$('.home-card').forEach((c) => c.addEventListener('click', () => showView(c.dataset.view)));
+  $$('[data-home]').forEach((b) => b.addEventListener('click', () => showView('home')));
+  $$('.tabs').forEach((nav) => {
+    nav.addEventListener('click', (e) => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      $$('.tab', nav).forEach((b) => b.classList.toggle('active', b === btn));
+      const view = nav.closest('.view');
+      $$('.tool', view).forEach((s) => s.classList.toggle('active', s.id === 'tool-' + btn.dataset.tool));
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
