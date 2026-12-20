@@ -1,14 +1,14 @@
 'use strict';
-/* Downloads the u2netp model into the function folder at build time, so the
+/* Downloads the ISNet model into the function folder at build time, so the
    binary does not have to live in the repository. */
 const fs = require('fs');
 const path = require('path');
 const https = require('https');
 
-const dest = path.join(__dirname, '..', 'netlify', 'functions', 'remove-bg', 'u2netp.onnx');
-const url = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx';
+const dest = path.join(__dirname, '..', 'netlify', 'functions', 'remove-bg', 'isnet.onnx');
+const url = 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx';
 
-if (fs.existsSync(dest) && fs.statSync(dest).size > 4000000) {
+if (fs.existsSync(dest) && fs.statSync(dest).size > 150000000) {
   console.log('model already present:', fs.statSync(dest).size, 'bytes');
   process.exit(0);
 }
