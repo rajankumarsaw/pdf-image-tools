@@ -169,3 +169,10 @@ footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-s
 .footer-inner{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;color:var(--muted);font-size:13.5px}
 .footer-inner p{margin:0}
 .footer-note{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:12px}
+
+/* ---- single image editor ---- */
+.ie-stage{margin:14px 0;background:#f1f5f9;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;justify-content:center;overflow:auto}
+.ie-stage canvas{max-width:100%;height:auto;border-radius:8px;touch-action:none;display:block}
+.ie-step{border-top:1px solid var(--line);padding:14px 0 4px;margin-top:12px}
+.ie-step > b{display:block;font-size:14px;margin-bottom:10px;color:#1e293b}
+.ie-step .row{margin-bottom:8px}

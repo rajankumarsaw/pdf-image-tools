@@ -322,168 +322,99 @@
   </section>
   <section id="view-image" class="view">
     <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.image">Image edit</b></div>
-    <nav class="tabs">
-      <button class="tab active" data-tool="crop" data-i18n="nav.crop">Crop</button>
-      <button class="tab" data-tool="adjust" data-i18n="nav.adjust">Brightness</button>
-      <button class="tab" data-tool="bg" data-i18n="nav.bg">Background</button>
-    </nav>
-  <section class="tool active" id="tool-crop">
-    <h2 data-i18n="cr.title">Crop image</h2>
-    <p class="lead" data-i18n="cr.lead">Drag the box over the part you want to keep.</p>
+  <section class="tool active" id="tool-image">
+    <h2 data-i18n="ie.title">Image editor</h2>
+    <p class="lead" data-i18n="ie.lead">Crop, remove the background, put a new one behind, and adjust the light - then download once.</p>
 
     <div class="steps">
       <b data-i18n="steps.title">How to use</b>
       <ol>
-        <li data-i18n="cr.step1">Choose an image.</li>
-        <li data-i18n="cr.step2">Drag the corners to set the crop. Pick a ratio if you need a fixed shape.</li>
-        <li data-i18n="cr.step3">Press Crop and download.</li>
+        <li data-i18n="ie.step1">Choose a photo.</li>
+        <li data-i18n="ie.step2">Crop it, remove the background, adjust the light - in that order, on one screen.</li>
+        <li data-i18n="ie.step3">Press Download to save the finished image.</li>
       </ol>
     </div>
 
     <div class="card">
       <label class="field">
-        <span data-i18n="cr.file">Image</span>
-        <input type="file" id="cr-file" accept="image/*">
+        <span data-i18n="ie.file">Image</span>
+        <input type="file" id="ie-file" accept="image/*">
       </label>
 
-      <div class="row" id="cr-tools" style="display:none">
-        <div class="chips" id="cr-ratios">
-          <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
-          <button type="button" class="chip" data-ratio="1">1:1</button>
-          <button type="button" class="chip" data-ratio="1.3333">4:3</button>
-          <button type="button" class="chip" data-ratio="0.75">3:4</button>
-          <button type="button" class="chip" data-ratio="1.7778">16:9</button>
-          <button type="button" class="chip" data-ratio="0.5625">9:16</button>
-          <button type="button" class="chip" data-ratio="1.4142">A4</button>
+      <div id="ie-work" style="display:none">
+        <div class="ie-stage"><canvas id="ie-canvas"></canvas></div>
+        <div class="hint" id="ie-dims"></div>
+
+        <div class="ie-step">
+          <b data-i18n="ie.crop.title">1. Crop</b>
+          <div class="chips" id="ie-ratios">
+            <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
+            <button type="button" class="chip" data-ratio="1">1:1</button>
+            <button type="button" class="chip" data-ratio="1.3333">4:3</button>
+            <button type="button" class="chip" data-ratio="0.75">3:4</button>
+            <button type="button" class="chip" data-ratio="1.7778">16:9</button>
+            <button type="button" class="chip" data-ratio="0.5625">9:16</button>
+            <button type="button" class="chip" data-ratio="1.4142">A4</button>
+          </div>
+          <div class="row">
+            <button type="button" class="btn ghost small" id="ie-crop-apply" data-i18n="ie.crop.apply">Apply crop</button>
+            <button type="button" class="btn ghost small" id="ie-crop-reset" data-i18n="ie.crop.reset">Reset crop</button>
+          </div>
         </div>
-      </div>
 
-      <div class="crop-stage" id="cr-stage" style="display:none">
-        <canvas id="cr-canvas"></canvas>
-      </div>
-
-      <div class="row" id="cr-out-row" style="display:none">
-        <label class="field small"><span data-i18n="cr.format">Format</span>
-          <select id="cr-format">
-            <option value="image/png">PNG</option>
-            <option value="image/jpeg">JPEG</option>
-            <option value="image/webp">WebP</option>
-          </select>
-        </label>
-        <span class="hint" id="cr-size"></span>
-      </div>
-
-      <button class="btn" id="cr-apply" style="display:none" data-i18n="cr.apply">Crop and download</button>
-      <div class="status" id="cr-status"></div>
-      <div class="results" id="cr-results"></div>
-    </div>
-  </section>
-  <section class="tool" id="tool-adjust">
-    <h2 data-i18n="ad.title">Brightness and contrast</h2>
-    <p class="lead" data-i18n="ad.lead">Lighten a dark photo, fix a faded scan, then download.</p>
-
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
-      <ol>
-        <li data-i18n="ad.step1">Choose an image.</li>
-        <li data-i18n="ad.step2">Move the sliders until it looks right.</li>
-        <li data-i18n="ad.step3">Press Download.</li>
-      </ol>
-    </div>
-
-    <div class="card">
-      <label class="field">
-        <span data-i18n="ad.file">Image</span>
-        <input type="file" id="ad-file" accept="image/*">
-      </label>
-
-      <div id="ad-tools" style="display:none">
-        <label class="field small"><span data-i18n="ad.brightness">Brightness</span>
-          <input type="range" id="ad-brightness" min="40" max="180" step="1" value="100">
-        </label>
-        <label class="field small"><span data-i18n="ad.contrast">Contrast</span>
-          <input type="range" id="ad-contrast" min="40" max="200" step="1" value="100">
-        </label>
-        <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
-          <input type="range" id="ad-saturation" min="0" max="200" step="1" value="100">
-        </label>
-        <div class="row">
-          <button type="button" class="btn ghost small" id="ad-reset" data-i18n="ad.reset">Reset</button>
-          <label class="field small"><span data-i18n="cr.format">Format</span>
-            <select id="ad-format">
-              <option value="image/jpeg">JPEG</option>
-              <option value="image/png">PNG</option>
-              <option value="image/webp">WebP</option>
-            </select>
-          </label>
-        </div>
-        <div class="crop-stage"><canvas id="ad-canvas"></canvas></div>
-        <button class="btn" id="ad-download" data-i18n="ad.download">Download</button>
-      </div>
-      <div class="status" id="ad-status"></div>
-      <div class="results" id="ad-results"></div>
-    </div>
-  </section>
-  <section class="tool" id="tool-bg">
-    <h2 data-i18n="bg.title">Background remover</h2>
-    <p class="lead" data-i18n="bg.lead">Remove the background, then keep it transparent, fill it with a colour, or put your own picture behind.</p>
-
-    <div class="steps">
-      <b data-i18n="steps.title">How to use</b>
-      <ol>
-        <li data-i18n="bg.step1">Choose a photo.</li>
-        <li data-i18n="bg.step2">Press Remove background.</li>
-        <li data-i18n="bg.step3">Pick a new background: transparent, colour or your own image.</li>
-        <li data-i18n="bg.step4">Press Download.</li>
-      </ol>
-    </div>
-
-    <div class="card">
-      <label class="field">
-        <span data-i18n="bg.image">Image</span>
-        <input type="file" id="bg-file" accept="image/*">
-      </label>
-
-      <label class="field small">
-        <span data-i18n="bg.mode">Mode</span>
-        <select id="bg-mode">
-          <option value="ai" data-i18n="bg.mode.ai">Auto (AI) - any photo</option>
-          <option value="plain" data-i18n="bg.mode.plain">One flat colour background (instant)</option>
-        </select>
-      </label>
-      <label class="field small" id="bg-tol-wrap" style="display:none">
-        <span data-i18n="bg.tolerance">Tolerance</span>
-        <input type="range" id="bg-tol" min="5" max="120" step="1" value="40">
-      </label>
-
-      <button class="btn" id="bg-run" data-i18n="bg.run">Remove background</button>
-      <div class="progress"><div class="bar" id="bg-bar"></div></div>
-      <div class="status" id="bg-status"></div>
-
-      <div class="crop-stage" id="bg-stage" style="display:none"><canvas id="bg-canvas"></canvas></div>
-
-      <div id="bg-after" style="display:none">
-        <div class="field">
-          <span data-i18n="bg.newbg">New background</span>
-          <div class="chips" id="bg-bgopts">
+        <div class="ie-step">
+          <b data-i18n="ie.bg.title">2. Background</b>
+          <div class="row">
+            <button type="button" class="btn small" id="ie-bg-run" data-i18n="bg.run">Remove background</button>
+          </div>
+          <div class="chips" id="ie-bgopts">
             <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
             <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
             <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
           </div>
+          <div class="row">
+            <label class="field small" id="ie-color-wrap" style="display:none">
+              <span data-i18n="bg.bg.pick">Colour</span>
+              <input type="color" id="ie-color" value="#ffffff">
+            </label>
+            <label class="field small" id="ie-bgfile-wrap" style="display:none">
+              <span data-i18n="bg.bg.pickimage">Background image</span>
+              <input type="file" id="ie-bgfile" accept="image/*">
+            </label>
+          </div>
         </div>
+
+        <div class="ie-step">
+          <b data-i18n="ie.adjust.title">3. Brightness and contrast</b>
+          <label class="field small"><span data-i18n="ad.brightness">Brightness</span>
+            <input type="range" id="ie-brightness" min="40" max="180" step="1" value="100">
+          </label>
+          <label class="field small"><span data-i18n="ad.contrast">Contrast</span>
+            <input type="range" id="ie-contrast" min="40" max="200" step="1" value="100">
+          </label>
+          <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
+            <input type="range" id="ie-saturation" min="0" max="200" step="1" value="100">
+          </label>
+          <div class="row">
+            <button type="button" class="btn ghost small" id="ie-adjust-reset" data-i18n="ad.reset">Reset</button>
+          </div>
+        </div>
+
         <div class="row">
-          <label class="field small" id="bg-color-wrap" style="display:none">
-            <span data-i18n="bg.bg.pick">Colour</span>
-            <input type="color" id="bg-color" value="#ffffff">
-          </label>
-          <label class="field small" id="bg-img-wrap" style="display:none">
-            <span data-i18n="bg.bg.pickimage">Background image</span>
-            <input type="file" id="bg-bgfile" accept="image/*">
+          <label class="field small"><span data-i18n="cr.format">Format</span>
+            <select id="ie-format">
+              <option value="image/png">PNG</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/webp">WebP</option>
+            </select>
           </label>
         </div>
-        <button class="btn" id="bg-download" data-i18n="bg.download">Download</button>
+
+        <button class="btn" id="ie-download" data-i18n="ie.download">Download</button>
       </div>
-      <div class="results" id="bg-results"></div>
+
+      <div class="status" id="ie-status"></div>
+      <div class="results" id="ie-results"></div>
     </div>
   </section>
   </section>
@@ -514,9 +445,7 @@
 <script src="ocr.js"></script>
 <script src="convert.js"></script>
 <script src="resize.js"></script>
-<script src="crop.js"></script>
-<script src="adjust.js"></script>
-<script src="bg.js"></script>
+<script src="image-edit.js"></script>
 <script type="module" src="bg-load.js"></script>
 </body>
 </html>
