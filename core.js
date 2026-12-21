@@ -132,7 +132,35 @@ function parsePages(text, total) {
   return out.size ? Array.from(out).sort((a, b) => a - b) : null;
 }
 
-function pdfjsDoc(bytes) {
+/* pdf.js is 313 KB and only the PDF tools need it, so it is loaded the first
+   time a PDF is opened instead of on every page load. */
+const _libPromises = {};
+function loadScriptOnce(src) {
+  if (!_libPromises[src]) {
+    _libPromises[src] = new Promise((resolve, reject) => {
+      const el = document.createElement('script');
+      el.src = src;
+      el.onload = () => resolve();
+      el.onerror = () => {
+        delete _libPromises[src];
+        reject(new Error('Could not load ' + src));
+      };
+      document.head.appendChild(el);
+    });
+  }
+  return _libPromises[src];
+}
+
+async function ensurePdfJs() {
+  if (!window.pdfjsLib) {
+    await loadScriptOnce('vendor/pdf.min.js');
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+  }
+  return window.pdfjsLib;
+}
+
+async function pdfjsDoc(bytes) {
+  await ensurePdfJs();
   return window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
 }
 
@@ -169,7 +197,4 @@ document.addEventListener('DOMContentLoaded', () => {
       $$('.card.sub', parent).forEach((c) => c.classList.toggle('active', c.id === 'sub-' + btn.dataset.sub));
     });
   });
-  if (window.pdfjsLib) {
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-  }
 });

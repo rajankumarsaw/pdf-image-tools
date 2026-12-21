@@ -12,6 +12,7 @@
   const num = (o) => (o && typeof o.asNumber === 'function' ? o.asNumber() : null);
 
   async function openPdf(bytes) {
+    await ensurePdfJs();
     return pdfjsLib.getDocument({ data: bytes.slice(0), isEvalSupported: false, useSystemFonts: true }).promise;
   }
 
