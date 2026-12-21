@@ -234,6 +234,8 @@ Object.assign(STR, {
   'home.passport': ['Passport photo', 'पासपोर्ट फोटो'],
   'home.passport.desc': ['35x45 mm, print sheet', '35x45 मिमी, प्रिंट शीट'],
   'ie.pp.sheet.a4': ['Sheet A4', 'A4 शीट'],
+  'ie.pp.sheet.8': ['4x6 - 8 copies', '4x6 - 8 कॉपियां'],
+  'ie.pp.sheet.smaller': ['Smaller than the official 35x45 mm - fits 8 on one 4x6.', 'आधिकारिक 35x45 मिमी से छोटा - एक 4x6 पर 8 आ जाते हैं।'],
   'ie.pp.sheet.hint': ['Each sheet comes as JPG and PDF, 300 DPI, with cut marks.', 'हर शीट JPG और PDF में आती है, 300 DPI, कट मार्क के साथ।'],
   'ie.pp.sheet.done2': ['Sheet ready: {n} copies on {size} at 300 DPI - JPG and PDF below.', 'शीट तैयार: {size} पर {n} कॉपियां, 300 DPI - नीचे JPG और PDF।'],
   'bg.noperson': ['Could not find a person in this photo - the cutout came out empty. Try a photo where the face fills more of the frame.', 'इस फोटो में व्यक्ति नहीं मिला - कटआउट खाली आया। ऐसी फोटो आज़माएं जिसमें चेहरा फ्रेम में बड़ा दिखे।'],

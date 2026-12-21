@@ -161,6 +161,8 @@
     if (ppSheet) ppSheet.addEventListener('click', () => printSheet('4x6'));
     const ppSheetA4 = $('#ie-pp-sheet-a4');
     if (ppSheetA4) ppSheetA4.addEventListener('click', () => printSheet('a4'));
+    const ppSheet8 = $('#ie-pp-sheet-8');
+    if (ppSheet8) ppSheet8.addEventListener('click', () => printSheet('4x6x8'));
     const homePp = $('#home-passport');
     if (homePp)
       homePp.addEventListener('click', () => {
@@ -737,10 +739,33 @@
       setStatus('#ie-status', t('ie.pp.sheet.small'), 'warn');
       return;
     }
-    const src = finishedCanvas(true);
+    const full = finishedCanvas(true);
     const isA4 = kind === 'a4';
     const sheetW = isA4 ? 2480 : Math.round(4 * PP_DPI);
     const sheetH = isA4 ? 3508 : Math.round(6 * PP_DPI);
+    /* the 8-copy 4x6 sheet shrinks the photo to what actually fits */
+    const small = kind === '4x6x8';
+    const mmPx0 = (mm) => Math.round((mm / 25.4) * PP_DPI);
+    let copyW = full.width;
+    let copyH = full.height;
+    if (small) {
+      const g8 = mmPx0(4);
+      const border = mmPx0(1);
+      const cellH = Math.floor((sheetH - border * 2 - g8 * 3) / 4);
+      const cellW = Math.floor((sheetW - border * 2 - g8) / 2);
+      const aspect = full.width / full.height;
+      copyH = Math.min(cellH, Math.round(cellW / aspect));
+      copyW = Math.round(copyH * aspect);
+    }
+    const src = document.createElement('canvas');
+    src.width = copyW;
+    src.height = copyH;
+    {
+      const sctx = src.getContext('2d');
+      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingQuality = 'high';
+      sctx.drawImage(full, 0, 0, copyW, copyH);
+    }
     const sheet = document.createElement('canvas');
     sheet.width = sheetW;
     sheet.height = sheetH;
@@ -748,16 +773,28 @@
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, sheetW, sheetH);
     const mmPx = (mm) => Math.round((mm / 25.4) * PP_DPI);
-    const gap = mmPx(isA4 ? 6 : 5);
-    let cols = Math.max(1, Math.floor((sheetW + gap) / (src.width + gap)));
-    let rows = Math.max(1, Math.floor((sheetH + gap) / (src.height + gap)));
-    /* keep the sheets sensible: 6 on a 4x6, 8-12 on A4 */
-    const cap = isA4 ? 12 : 6;
-    while (cols * rows > cap) {
-      if (rows >= cols && rows > 1) rows--;
-      else if (cols > 1) cols--;
-      else break;
-    }
+    /* how many copies fit: try a roomy gap first, shrink it only if that
+       buys more copies, and never go past the sheet's cap */
+    const cap = isA4 ? 24 : small ? 8 : 12;
+    let best = null;
+    [6, 5, 4, 3, 2, 1, 0].forEach((gapMm) => {
+      const g = mmPx(gapMm);
+      const maxC = Math.max(1, Math.floor((sheetW + g) / (src.width + g)));
+      const maxR = Math.max(1, Math.floor((sheetH + g) / (src.height + g)));
+      let pick = null;
+      for (let c = 1; c <= maxC; c++) {
+        for (let r = 1; r <= maxR; r++) {
+          if (c * r > cap) continue;
+          if (!pick || c * r > pick.n || (c * r === pick.n && Math.abs(c - r) < Math.abs(pick.cols - pick.rows))) {
+            pick = { cols: c, rows: r, n: c * r };
+          }
+        }
+      }
+      if (pick && (!best || pick.n > best.n)) best = { gap: g, cols: pick.cols, rows: pick.rows, n: pick.n };
+    });
+    const gap = small ? mmPx0(4) : best.gap;
+    const cols = small ? 2 : best.cols;
+    const rows = small ? 4 : best.rows;
     const totalW = cols * src.width + (cols - 1) * gap;
     const totalH = rows * src.height + (rows - 1) * gap;
     const x0 = Math.round((sheetW - totalW) / 2);
@@ -779,10 +816,11 @@
     }
     const blob = await canvasToBlob(sheet, 'image/jpeg', 0.95);
     const sizeLabel = isA4 ? 'A4' : '4x6 in';
-    const base = 'passport-sheet-' + (isA4 ? 'a4' : '4x6');
+    const copyMm = Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
+    const base = 'passport-sheet-' + (isA4 ? 'a4' : small ? '4x6-8' : '4x6');
     addResult('#ie-results', {
       name: base + '.jpg',
-      detail: n + ' copies · ' + sizeLabel + ' · 300 DPI · ' + fmtBytes(blob.size),
+      detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (small ? ' · smaller than official 35x45' : '') + ' · ' + fmtBytes(blob.size),
       blob,
       filename: base + '.jpg',
       preview: URL.createObjectURL(blob),
@@ -809,7 +847,7 @@
     } catch (e) {
       /* the JPG is already there; the PDF is a bonus */
     }
-    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }), 'ok');
+    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.smaller') : ''), 'ok');
   }
 
   function applyCrop() {
