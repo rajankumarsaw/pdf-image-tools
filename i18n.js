@@ -234,6 +234,8 @@ Object.assign(STR, {
   'home.passport': ['Passport photo', 'पासपोर्ट फोटो'],
   'home.passport.desc': ['35x45 mm, print sheet', '35x45 मिमी, प्रिंट शीट'],
   'ie.pp.sheet.a4': ['Sheet A4', 'A4 शीट'],
+  'ie.pp.sheet.4': ['4x6 - 4 copies', '4x6 - 4 कॉपियां'],
+  'ie.pp.sheet.4.done': ['4 copies · 35x45 mm each · 4x6 in · top half of the sheet', '4 कॉपियां · हर एक 35x45 मिमी · 4x6 इंच · शीट का ऊपरी आधा हिस्सा'],
   'ie.pp.sheet.8': ['4x6 - 8 copies', '4x6 - 8 कॉपियां'],
   'ie.pp.sheet.rotated': ['each one turned 90 degrees on the sheet - same 35x45 size, just turn it after cutting.', 'शीट पर हर फोटो 90 डिग्री घुमी है - साइज़ वही 35x45, काटने के बाद घुमा लें।'],
   'ie.pp.sheet.hint': ['Each sheet comes as JPG and PDF, 300 DPI, with cut marks.', 'हर शीट JPG और PDF में आती है, 300 DPI, कट मार्क के साथ।'],

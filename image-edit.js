@@ -157,12 +157,12 @@
     }
     const ppSize = $('#ie-pp-size');
     if (ppSize) ppSize.addEventListener('change', () => applyPassportSize(ppSize.value));
-    const ppSheet = $('#ie-pp-sheet');
-    if (ppSheet) ppSheet.addEventListener('click', () => printSheet('4x6'));
     const ppSheetA4 = $('#ie-pp-sheet-a4');
     if (ppSheetA4) ppSheetA4.addEventListener('click', () => printSheet('a4'));
     const ppSheet8 = $('#ie-pp-sheet-8');
     if (ppSheet8) ppSheet8.addEventListener('click', () => printSheet('4x6x8'));
+    const ppSheet4 = $('#ie-pp-sheet-4');
+    if (ppSheet4) ppSheet4.addEventListener('click', () => printSheet('4x6x4'));
     const homePp = $('#home-passport');
     if (homePp)
       homePp.addEventListener('click', () => {
@@ -745,7 +745,8 @@
     const sheetH = isA4 ? 3508 : Math.round(6 * PP_DPI);
     /* the 8-copy 4x6 sheet turns each photo 90 degrees: 45 x 35 mm per copy
        fits 2 across and 4 down at the full 35x45 size */
-    const small = kind === '4x6x8';
+    const four = kind === '4x6x4';
+    const small = kind === '4x6x8' || four;
     const mmPx0 = (mm) => Math.round((mm / 25.4) * PP_DPI);
     let copyW = full.width;
     let copyH = full.height;
@@ -783,7 +784,7 @@
     const mmPx = (mm) => Math.round((mm / 25.4) * PP_DPI);
     /* how many copies fit: try a roomy gap first, shrink it only if that
        buys more copies, and never go past the sheet's cap */
-    const cap = isA4 ? 24 : small ? 8 : 12;
+    const cap = isA4 ? 24 : four ? 4 : small ? 8 : 12;
     let best = null;
     [6, 5, 4, 3, 2, 1, 0].forEach((gapMm) => {
       const g = mmPx(gapMm);
@@ -800,13 +801,15 @@
       }
       if (pick && (!best || pick.n > best.n)) best = { gap: g, cols: pick.cols, rows: pick.rows, n: pick.n };
     });
-    const gap = small ? mmPx0(3) : best.gap;
+    const gap = four ? mmPx0(4) : small ? mmPx0(3) : best.gap;
     const cols = small ? 2 : best.cols;
-    const rows = small ? 4 : best.rows;
+    const rows = four ? 2 : small ? 4 : best.rows;
     const totalW = cols * src.width + (cols - 1) * gap;
     const totalH = rows * src.height + (rows - 1) * gap;
     const x0 = Math.round((sheetW - totalW) / 2);
-    const y0 = Math.round((sheetH - totalH) / 2);
+    const y0 = four
+      ? Math.round((sheetH / 2 - totalH) / 2) // top half of the sheet
+      : Math.round((sheetH - totalH) / 2);
     let n = 0;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
@@ -824,9 +827,9 @@
       }
     }
     const blob = await canvasToBlob(sheet, 'image/jpeg', 0.95);
-    const sizeLabel = isA4 ? 'A4' : '4x6 in';
+    const sizeLabel = isA4 ? 'A4' : four ? '4x6 in, top half' : '4x6 in';
     const copyMm = small ? '35x45 mm' : Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
-    const base = 'passport-sheet-' + (isA4 ? 'a4' : small ? '4x6-8' : '4x6');
+    const base = 'passport-sheet-' + (isA4 ? 'a4' : four ? '4x6-4' : small ? '4x6-8' : '4x6');
     addResult('#ie-results', {
       name: base + '.jpg',
       detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (small ? ' · rotated 90 degrees on the sheet - same size, turn after cutting' : '') + ' · ' + fmtBytes(blob.size),
@@ -856,7 +859,8 @@
     } catch (e) {
       /* the JPG is already there; the PDF is a bonus */
     }
-    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.rotated') : ''), 'ok');
+    const msg = four ? t('ie.pp.sheet.4.done') : t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.rotated') : '');
+    setStatus('#ie-status', msg, 'ok');
   }
 
   function applyCrop() {
