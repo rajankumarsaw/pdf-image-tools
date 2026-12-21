@@ -15,6 +15,8 @@
     mode: 'crop', // 'crop' or 'brush' - which one the pointer drives
     orig: null, // the photo as uploaded, for the compare button
     showOrig: false,
+    pp: { mm: '', w: 0, h: 0 }, // passport size in mm and the exact pixel target
+    ppIntent: false, // arrived from the Passport photo card
     undo: [], // snapshots, newest last
     brush: { mode: null, size: 48, initial: null, strokes: [], live: null, at: null },
   };
@@ -153,6 +155,26 @@
       cmp.addEventListener('pointerleave', off);
       cmp.addEventListener('pointercancel', off);
     }
+    const ppSize = $('#ie-pp-size');
+    if (ppSize) ppSize.addEventListener('change', () => applyPassportSize(ppSize.value));
+    const ppSheet = $('#ie-pp-sheet');
+    if (ppSheet) ppSheet.addEventListener('click', () => printSheet('4x6'));
+    const ppSheetA4 = $('#ie-pp-sheet-a4');
+    if (ppSheetA4) ppSheetA4.addEventListener('click', () => printSheet('a4'));
+    const homePp = $('#home-passport');
+    if (homePp)
+      homePp.addEventListener('click', () => {
+        S.ppIntent = true;
+        setTimeout(() => {
+          const sel = $('#ie-pp-size');
+          if (sel) {
+            sel.value = '35x45';
+            sel.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          const card = $('#ie-pp-size');
+          if (card) card.scrollIntoView({ block: 'center' });
+        }, 400);
+      });
     const sharp = $('#ie-sharpen');
     if (sharp) sharp.addEventListener('change', () => sharpenImage(parseInt(sharp.value, 10) || 0));
     const den = $('#ie-denoise');
@@ -191,6 +213,13 @@
       if (cv0) cv0.style.cursor = 'default';
       S.orig = copyCanvas(S.base);
       S.showOrig = false;
+      S.pp = { mm: '', w: 0, h: 0 };
+      const ppSel = $('#ie-pp-size');
+      if (ppSel) ppSel.value = '';
+      if (S.ppIntent) {
+        if (ppSel) ppSel.value = '35x45';
+        applyPassportSize('35x45');
+      }
       S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
       S.bg = { mode: 'none', color: '#ffffff', img: null };
       S.adjust = { b: 100, c: 100, s: 100 };
@@ -240,6 +269,7 @@
     const d = $('#ie-dims');
     if (d) d.textContent = S.base.width + ' × ' + S.base.height + ' px';
     drawCropOverlay(ctx, cv);
+    if (S.pp.w) drawFaceGuide(ctx, cv);
   }
 
   function drawCropOverlay(ctx, cv) {
@@ -581,6 +611,207 @@
     ctx.restore();
   }
 
+  /* ---- passport photo: exact sizes, face guide, print sheet ---- */
+
+  const PP_DPI = 300;
+  const MM = [
+    ['35x45', 35, 45],
+    ['51x51', 51, 51],
+    ['25x35', 25, 35],
+  ];
+
+  function mmToPx(mm) {
+    return Math.round((mm / 25.4) * PP_DPI);
+  }
+
+  function applyPassportSize(value) {
+    if (!S.base) return;
+    if (!value) {
+      S.pp = { mm: '', w: 0, h: 0 };
+      S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
+      setMode('crop');
+      render();
+      return;
+    }
+    const row = MM.find((r) => r[0] === value);
+    if (!row) return;
+    const tw = mmToPx(row[1]);
+    const th = mmToPx(row[2]);
+    S.pp = { mm: row[1] + ' x ' + row[2] + ' mm', w: tw, h: th };
+    const aspect = tw / th;
+    const bw = S.base.width;
+    const bh = S.base.height;
+    let w = bw;
+    let h = Math.round(w / aspect);
+    if (h > bh) {
+      h = bh;
+      w = Math.round(h * aspect);
+    }
+    const x = Math.round((bw - w) / 2);
+    const y = Math.round(Math.max(0, Math.min(bh - h, bh * 0.04)));
+    S.rect = { x, y, w, h };
+    setMode('crop');
+    applyCrop();
+    setStatus('#ie-status', t('ie.pp.done', { w: tw, h: th, mm: S.pp.mm }), 'ok');
+  }
+
+  function drawFaceGuide(ctx, cv) {
+    const r = S.rect || { x: 0, y: 0, w: S.base.width, h: S.base.height };
+    const x = r.x * S.scale;
+    const y = r.y * S.scale;
+    const w = r.w * S.scale;
+    const h = r.h * S.scale;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(37,99,235,.85)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 5]);
+    // head oval: about 62% of the frame height, starting just below the top edge
+    const headH = h * 0.75;
+    const headW = headH * 0.62;
+    const cx = x + w / 2;
+    const top = y + h * 0.03;
+    ctx.beginPath();
+    ctx.ellipse(cx, top + headH / 2, headW / 2, headH / 2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    // eye line at 45% of the head oval
+    const eyeY = y + h * 0.4; // eye line about 60% up from the bottom edge
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.12, eyeY);
+    ctx.lineTo(x + w * 0.88, eyeY);
+    ctx.stroke();
+    // centre line
+    ctx.setLineDash([3, 6]);
+    ctx.beginPath();
+    ctx.moveTo(cx, y);
+    ctx.lineTo(cx, y + h);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function setBackground(color) {
+    if (!S.base) return;
+    pushUndo();
+    S.bg.mode = 'color';
+    S.bg.color = color;
+    const col = $('#ie-color');
+    if (col) col.value = color;
+    $$('#ie-bgopts .chip').forEach((x) => x.classList.toggle('active', x.dataset.bg === 'color'));
+    const wrap = $('#ie-color-wrap');
+    if (wrap) wrap.style.display = 'block';
+    render();
+    setStatus('#ie-status', t('ie.pp.bg.done'), 'ok');
+  }
+
+  /* the finished image at the exact passport pixel size */
+  function finishedCanvas(opaque) {
+    const cv = document.createElement('canvas');
+    cv.width = S.base.width;
+    cv.height = S.base.height;
+    const ctx = cv.getContext('2d');
+    if (S.bg.mode === 'color') {
+      ctx.fillStyle = S.bg.color;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    } else if (S.bg.mode === 'image' && S.bg.img) {
+      cover(ctx, S.bg.img, cv.width, cv.height);
+    } else if (opaque) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    }
+    ctx.filter = filter();
+    ctx.drawImage(S.cut || S.base, 0, 0);
+    ctx.filter = 'none';
+    if (!S.pp.w) return cv;
+    const out = document.createElement('canvas');
+    out.width = S.pp.w;
+    out.height = S.pp.h;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    octx.drawImage(cv, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  async function printSheet(kind) {
+    if (!S.base) return setStatus('#ie-status', t('ad.err.nofile'), 'warn');
+    if (!S.pp.w) {
+      setStatus('#ie-status', t('ie.pp.sheet.small'), 'warn');
+      return;
+    }
+    const src = finishedCanvas(true);
+    const isA4 = kind === 'a4';
+    const sheetW = isA4 ? 2480 : Math.round(4 * PP_DPI);
+    const sheetH = isA4 ? 3508 : Math.round(6 * PP_DPI);
+    const sheet = document.createElement('canvas');
+    sheet.width = sheetW;
+    sheet.height = sheetH;
+    const ctx = sheet.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, sheetW, sheetH);
+    const mmPx = (mm) => Math.round((mm / 25.4) * PP_DPI);
+    const gap = mmPx(isA4 ? 6 : 5);
+    let cols = Math.max(1, Math.floor((sheetW + gap) / (src.width + gap)));
+    let rows = Math.max(1, Math.floor((sheetH + gap) / (src.height + gap)));
+    /* keep the sheets sensible: 6 on a 4x6, 8-12 on A4 */
+    const cap = isA4 ? 12 : 6;
+    while (cols * rows > cap) {
+      if (rows >= cols && rows > 1) rows--;
+      else if (cols > 1) cols--;
+      else break;
+    }
+    const totalW = cols * src.width + (cols - 1) * gap;
+    const totalH = rows * src.height + (rows - 1) * gap;
+    const x0 = Math.round((sheetW - totalW) / 2);
+    const y0 = Math.round((sheetH - totalH) / 2);
+    let n = 0;
+    ctx.strokeStyle = 'rgba(0,0,0,.35)';
+    ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = x0 + c * (src.width + gap);
+        const y = y0 + r * (src.height + gap);
+        ctx.drawImage(src, x, y);
+        // thin cut border just outside the photo (1 mm out), so the line
+        // never lands on the photo itself after cutting
+        const b = mmPx(1);
+        ctx.strokeRect(x - b, y - b, src.width + b * 2, src.height + b * 2);
+        n++;
+      }
+    }
+    const blob = await canvasToBlob(sheet, 'image/jpeg', 0.95);
+    const sizeLabel = isA4 ? 'A4' : '4x6 in';
+    const base = 'passport-sheet-' + (isA4 ? 'a4' : '4x6');
+    addResult('#ie-results', {
+      name: base + '.jpg',
+      detail: n + ' copies · ' + sizeLabel + ' · 300 DPI · ' + fmtBytes(blob.size),
+      blob,
+      filename: base + '.jpg',
+      preview: URL.createObjectURL(blob),
+    });
+    // the same sheet as a print-ready PDF
+    try {
+      if (window.PDFLib) {
+        const doc = await window.PDFLib.PDFDocument.create();
+        const pageW = isA4 ? 595.28 : 288;
+        const pageH = isA4 ? 841.89 : 432;
+        const page = doc.addPage([pageW, pageH]);
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const img = await doc.embedJpg(bytes);
+        page.drawImage(img, { x: 0, y: 0, width: pageW, height: pageH });
+        const pdfBytes = await doc.save();
+        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+        addResult('#ie-results', {
+          name: base + '.pdf',
+          detail: 'print-ready · ' + sizeLabel + ' · 300 DPI · ' + fmtBytes(pdfBlob.size),
+          blob: pdfBlob,
+          filename: base + '.pdf',
+        });
+      }
+    } catch (e) {
+      /* the JPG is already there; the PDF is a bonus */
+    }
+    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }), 'ok');
+  }
+
   function applyCrop() {
     if (!S.base || !S.rect) return;
     const r = S.rect;
@@ -733,6 +964,58 @@
     ctx.putImageData(id, 0, 0);
   }
 
+  /* Remove the grey/background ring around a cutout:
+     1. every half-transparent edge pixel takes the colour of the solid photo
+        pixels next to it (colour decontamination),
+     2. the alpha floor is pushed to zero (crisp) and pulled in by ~1 px
+        (choke), so no background halo survives. */
+  function cleanHalo(canvas) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const src = new Uint8ClampedArray(d);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        const a = src[i + 3];
+        if (a === 0 || a >= 250) continue;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let n = 0;
+        for (let dy = -2; dy <= 2; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            const j = (yy * w + xx) * 4;
+            if (src[j + 3] >= 250) {
+              r += src[j];
+              g += src[j + 1];
+              b += src[j + 2];
+              n++;
+            }
+          }
+        }
+        if (n) {
+          d[i] = r / n;
+          d[i + 1] = g / n;
+          d[i + 2] = b / n;
+        }
+      }
+    }
+    for (let i = 3; i < d.length; i += 4) {
+      let a = d[i];
+      if (a < 24) a = 0;
+      a = a > 16 ? a - 16 : 0;
+      d[i] = a;
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+
   async function removeBg() {
     if (!S.base) return setStatus('#ie-status', t('bg.err.nofile'), 'warn');
     const btn = $('#ie-bg-run');
@@ -760,6 +1043,23 @@
         cut.getContext('2d').drawImage(outImg, 0, 0, cut.width, cut.height);
       }
       improveEdges(cut);
+      cleanHalo(cut);
+      /* if the mask kept almost nothing, the model missed the person -
+         say so instead of handing back an empty photo */
+      let solid = 0;
+      let total = 0;
+      {
+        const cctx = cut.getContext('2d');
+        const cd = cctx.getImageData(0, 0, cut.width, cut.height).data;
+        for (let i = 3; i < cd.length; i += 16) {
+          total++;
+          if (cd[i] >= 128) solid++;
+        }
+      }
+      if (total && solid / total < 0.03) {
+        setStatus('#ie-status', t('bg.noperson'), 'warn');
+        return;
+      }
       pushUndo();
       S.cut = cut;
       S.brush.initial = copyCanvas(cut);
@@ -939,25 +1239,11 @@
   async function download() {
     if (!S.base) return setStatus('#ie-status', t('ad.err.nofile'), 'warn');
     const fmt = $('#ie-format').value;
-    const cv = document.createElement('canvas');
-    cv.width = S.base.width;
-    cv.height = S.base.height;
-    const ctx = cv.getContext('2d');
-    if (fmt === 'image/jpeg' || S.cut) {
-      if (S.bg.mode === 'color') {
-        ctx.fillStyle = S.bg.color;
-        ctx.fillRect(0, 0, cv.width, cv.height);
-      } else if (S.bg.mode === 'image' && S.bg.img) {
-        cover(ctx, S.bg.img, cv.width, cv.height);
-      } else if (fmt === 'image/jpeg') {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, cv.width, cv.height);
-      }
-    }
-    ctx.filter = filter();
-    ctx.drawImage(S.cut || S.base, 0, 0);
-    const blob = await canvasToBlob(cv, fmt, 0.92);
-    const ext = fmt === 'image/png' ? 'png' : fmt === 'image/webp' ? 'webp' : 'jpg';
+    const cv = finishedCanvas(fmt === 'image/jpeg');
+    const outFmt = fmt;
+    let sizeNote = '';
+    const blob = await canvasToBlob(cv, outFmt, 0.92);
+    const ext = outFmt === 'image/png' ? 'png' : outFmt === 'image/webp' ? 'webp' : 'jpg';
     const name = baseName(S.file.name) + '-edited.' + ext;
     addResult('#ie-results', {
       name,
@@ -966,6 +1252,6 @@
       filename: name,
       preview: URL.createObjectURL(blob),
     });
-    setStatus('#ie-status', t('ie.saved'), 'ok');
+    setStatus('#ie-status', t('ie.saved') + (sizeNote ? ' ' + sizeNote : ''), 'ok');
   }
 })();

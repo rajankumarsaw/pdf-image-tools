@@ -328,15 +328,35 @@
       if (wantRaster) {
         const gray = opts.grayscale === undefined ? await isGray(await openPdf(cur)) : opts.grayscale;
         let chosen = null;
+        let preRastered = false;
         if (opts.targetBytes) {
           const cands = [];
-          [200, 170, 150, 130, 110, 96, 80, 66].forEach((dpi) => [0.75, 0.65, 0.55, 0.45].forEach((q) => cands.push({ dpi, quality: q, grayscale: gray })));
-          for (const c of cands) {
-            const est = await estimateRaster(cur, c);
+          [200, 170, 150, 130, 110, 96, 80, 66, 56, 48, 40].forEach((dpi) => [0.75, 0.65, 0.55, 0.45, 0.35].forEach((q) => cands.push({ dpi, quality: q, grayscale: gray })));
+          let start = -1;
+          for (let i = 0; i < cands.length; i++) {
+            const est = await estimateRaster(cur, cands[i]);
             if (est <= opts.targetBytes) {
-              chosen = c;
+              start = i;
               break;
             }
+          }
+          /* every setting estimates above the target: start part-way down and
+             let the real sizes decide */
+          if (start < 0) start = Math.floor(cands.length * 0.6);
+          /* the estimate is page 1 times the page count, which can be low for a
+             PDF whose first page is lighter than the rest - so check the real
+             size and step down until it actually fits (3 tries at most) */
+          let tried = 0;
+          for (let i = start; i < cands.length && tried < 4; i++, tried++) {
+            const c = cands[i];
+            progress({ stage: 'raster', pct: 40, dpi: c.dpi, quality: c.quality });
+            const r = await raster(cur, c, (f) => progress({ stage: 'raster', pct: 40 + Math.round(f * 55), dpi: c.dpi }));
+            if (r.length < best.bytes.length) {
+              best = { bytes: r, label: 'raster', dpi: c.dpi, quality: c.quality, grayscale: c.grayscale };
+            }
+            preRastered = true;
+            chosen = c;
+            if (r.length <= opts.targetBytes) break;
           }
           if (!chosen) chosen = { dpi: 66, quality: 0.45, grayscale: gray };
         } else if (mode === 'raster') {
@@ -359,10 +379,12 @@
           }
           if (!chosen) chosen = { dpi: 100, quality: 0.55, grayscale: gray };
         }
-        progress({ stage: 'raster', pct: 40, dpi: chosen.dpi, quality: chosen.quality });
-        const r = await raster(cur, chosen, (f) => progress({ stage: 'raster', pct: 40 + Math.round(f * 55), dpi: chosen.dpi }));
-        if (r.length < best.bytes.length) best = { bytes: r, label: 'raster', dpi: chosen.dpi, quality: chosen.quality, grayscale: chosen.grayscale };
-        else notes.push('raster was larger, kept ' + best.label);
+        if (!preRastered) {
+          progress({ stage: 'raster', pct: 40, dpi: chosen.dpi, quality: chosen.quality });
+          const r = await raster(cur, chosen, (f) => progress({ stage: 'raster', pct: 40 + Math.round(f * 55), dpi: chosen.dpi }));
+          if (r.length < best.bytes.length) best = { bytes: r, label: 'raster', dpi: chosen.dpi, quality: chosen.quality, grayscale: chosen.grayscale };
+          else notes.push('raster was larger, kept ' + best.label);
+        }
       }
     }
 

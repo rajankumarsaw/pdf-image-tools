@@ -61,6 +61,7 @@
     btn.disabled = true;
     setBar('#ocr-bar', 3);
     setStatus('#ocr-status', t('ocr.start'));
+    let pageIdx = 0;
     try {
       const imgs = await imagesFromFile(file);
       const worker = await Tesseract.createWorker(lang, 1, {
@@ -69,7 +70,8 @@
         langPath: 'vendor',
         logger: (m) => {
           if (m.status === 'recognizing text') {
-            setBar('#ocr-bar', 10 + Math.round((m.progress || 0) * 85));
+            const part = (pageIdx + (m.progress || 0)) / Math.max(1, imgs.length);
+            setBar('#ocr-bar', 10 + Math.round(part * 85));
             setStatus('#ocr-status', t('ocr.reading', { pct: Math.round((m.progress || 0) * 100) }));
           } else if (m.status) {
             setStatus('#ocr-status', m.status + '...');
@@ -78,6 +80,7 @@
       });
       let all = '';
       for (let i = 0; i < imgs.length; i++) {
+        pageIdx = i;
         const { data } = await worker.recognize(imgs[i].blob);
         all += (imgs.length > 1 ? '--- ' + imgs[i].label + ' ---\n' : '') + (data.text || '').trim() + '\n\n';
         setBar('#ocr-bar', 10 + Math.round(((i + 1) / imgs.length) * 85));
