@@ -743,19 +743,26 @@
     const isA4 = kind === 'a4';
     const sheetW = isA4 ? 2480 : Math.round(4 * PP_DPI);
     const sheetH = isA4 ? 3508 : Math.round(6 * PP_DPI);
-    /* the 8-copy 4x6 sheet shrinks the photo to what actually fits */
+    /* the 8-copy 4x6 sheet turns each photo 90 degrees: 45 x 35 mm per copy
+       fits 2 across and 4 down at the full 35x45 size */
     const small = kind === '4x6x8';
     const mmPx0 = (mm) => Math.round((mm / 25.4) * PP_DPI);
     let copyW = full.width;
     let copyH = full.height;
+    let source = full;
     if (small) {
-      const g8 = mmPx0(4);
-      const border = mmPx0(1);
-      const cellH = Math.floor((sheetH - border * 2 - g8 * 3) / 4);
-      const cellW = Math.floor((sheetW - border * 2 - g8) / 2);
-      const aspect = full.width / full.height;
-      copyH = Math.min(cellH, Math.round(cellW / aspect));
-      copyW = Math.round(copyH * aspect);
+      copyW = mmPx0(45);
+      copyH = mmPx0(35);
+      const rot = document.createElement('canvas');
+      rot.width = copyW;
+      rot.height = copyH;
+      const rctx = rot.getContext('2d');
+      rctx.imageSmoothingEnabled = true;
+      rctx.imageSmoothingQuality = 'high';
+      rctx.translate(copyW, 0);
+      rctx.rotate(Math.PI / 2);
+      rctx.drawImage(full, 0, 0, copyH, copyW);
+      source = rot;
     }
     const src = document.createElement('canvas');
     src.width = copyW;
@@ -764,7 +771,8 @@
       const sctx = src.getContext('2d');
       sctx.imageSmoothingEnabled = true;
       sctx.imageSmoothingQuality = 'high';
-      sctx.drawImage(full, 0, 0, copyW, copyH);
+      if (source === full) sctx.drawImage(full, 0, 0, copyW, copyH);
+      else sctx.drawImage(source, 0, 0);
     }
     const sheet = document.createElement('canvas');
     sheet.width = sheetW;
@@ -792,7 +800,7 @@
       }
       if (pick && (!best || pick.n > best.n)) best = { gap: g, cols: pick.cols, rows: pick.rows, n: pick.n };
     });
-    const gap = small ? mmPx0(4) : best.gap;
+    const gap = small ? mmPx0(2) : best.gap;
     const cols = small ? 2 : best.cols;
     const rows = small ? 4 : best.rows;
     const totalW = cols * src.width + (cols - 1) * gap;
@@ -816,11 +824,11 @@
     }
     const blob = await canvasToBlob(sheet, 'image/jpeg', 0.95);
     const sizeLabel = isA4 ? 'A4' : '4x6 in';
-    const copyMm = Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
+    const copyMm = small ? '35x45 mm' : Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
     const base = 'passport-sheet-' + (isA4 ? 'a4' : small ? '4x6-8' : '4x6');
     addResult('#ie-results', {
       name: base + '.jpg',
-      detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (small ? ' · smaller than official 35x45' : '') + ' · ' + fmtBytes(blob.size),
+      detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (small ? ' · rotated 90 degrees on the sheet - same size, turn after cutting' : '') + ' · ' + fmtBytes(blob.size),
       blob,
       filename: base + '.jpg',
       preview: URL.createObjectURL(blob),
@@ -847,7 +855,7 @@
     } catch (e) {
       /* the JPG is already there; the PDF is a bonus */
     }
-    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.smaller') : ''), 'ok');
+    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.rotated') : ''), 'ok');
   }
 
   function applyCrop() {
