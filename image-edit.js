@@ -800,7 +800,7 @@
       }
       if (pick && (!best || pick.n > best.n)) best = { gap: g, cols: pick.cols, rows: pick.rows, n: pick.n };
     });
-    const gap = small ? mmPx0(2) : best.gap;
+    const gap = small ? mmPx0(3) : best.gap;
     const cols = small ? 2 : best.cols;
     const rows = small ? 4 : best.rows;
     const totalW = cols * src.width + (cols - 1) * gap;
@@ -808,17 +808,18 @@
     const x0 = Math.round((sheetW - totalW) / 2);
     const y0 = Math.round((sheetH - totalH) / 2);
     let n = 0;
-    ctx.strokeStyle = 'rgba(0,0,0,.35)';
-    ctx.lineWidth = 1;
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const x = x0 + c * (src.width + gap);
         const y = y0 + r * (src.height + gap);
         ctx.drawImage(src, x, y);
-        // thin cut border just outside the photo (1 mm out), so the line
-        // never lands on the photo itself after cutting
-        const b = mmPx(1);
-        ctx.strokeRect(x - b, y - b, src.width + b * 2, src.height + b * 2);
+        // 4 px frame inside the photo: it stays on the print after cutting
+        const b = 4;
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = b;
+        ctx.strokeRect(x + b / 2, y + b / 2, src.width - b, src.height - b);
+        ctx.strokeStyle = 'rgba(0,0,0,.35)';
+        ctx.lineWidth = 1;
         n++;
       }
     }
