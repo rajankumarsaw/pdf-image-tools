@@ -8,7 +8,6 @@
    output is never larger than the file the user gave us. */
 
 (function (global) {
-  const PN = PDFLib.PDFName;
   const num = (o) => (o && typeof o.asNumber === 'function' ? o.asNumber() : null);
 
   async function openPdf(bytes) {
@@ -47,6 +46,7 @@
 
   /* ---------- stage 1: lossless rebuild ---------- */
   async function lossless(bytes) {
+    await ensurePdfLib();
     const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
     try {
       doc.setTitle('');
@@ -128,6 +128,8 @@
 
   /* ---------- stage 2: re-encode embedded images ---------- */
   async function shrinkImages(bytes, maxDim, quality) {
+    const lib = await ensurePdfLib();
+    const PN = lib.PDFName;
     const doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
     let changed = 0;
     let before = 0;
@@ -238,6 +240,7 @@
 
   /* ---------- stage 3: rasterise every page ---------- */
   async function raster(bytes, opts, onProgress) {
+    await ensurePdfLib();
     const doc = await openPdf(bytes);
     const out = await PDFLib.PDFDocument.create();
     const gray = opts.grayscale === undefined ? false : opts.grayscale;

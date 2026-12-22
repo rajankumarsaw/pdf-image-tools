@@ -145,6 +145,7 @@
     setBar('#i2p-bar', 5);
     setStatus('#i2p-status', t('cv.working.pdf'));
     try {
+      await ensurePdfLib();
       const doc = await PDFLib.PDFDocument.create();
       const mode = $('#i2p-size').value;
       for (let i = 0; i < files.length; i++) {

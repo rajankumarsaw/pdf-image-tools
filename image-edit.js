@@ -839,6 +839,7 @@
     });
     // the same sheet as a print-ready PDF
     try {
+      await ensurePdfLib();
       if (window.PDFLib) {
         const doc = await window.PDFLib.PDFDocument.create();
         const pageW = isA4 ? 595.28 : 288;

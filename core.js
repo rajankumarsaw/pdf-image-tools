@@ -164,6 +164,14 @@ async function pdfjsDoc(bytes) {
   return window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
 }
 
+/* pdf-lib is the biggest library on the site and only the PDF and photo views
+   use it, so it loads when one of those views opens (and again, safely, right
+   before a tool needs it). */
+async function ensurePdfLib() {
+  if (!window.PDFLib) await loadScriptOnce('vendor/pdf-lib.min.js');
+  return window.PDFLib;
+}
+
 function errText(e) {
   const m = (e && (e.message || e.toString())) || t('err.generic');
   if (/password/i.test(m)) return t('err.password');
@@ -174,6 +182,7 @@ function errText(e) {
 /* Tabs */
 function showView(name) {
   $$('.view').forEach((v) => v.classList.toggle('active', v.id === 'view-' + name));
+  if (name === 'pdf' || name === 'image') ensurePdfLib().catch(() => {});
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
