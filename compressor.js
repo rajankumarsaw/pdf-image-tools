@@ -61,7 +61,7 @@
 
   /* PDF filter chains: [/ASCII85Decode /DCTDecode] etc. */
   function filterList(d) {
-    const f = d.get(PN.of('Filter'));
+    const f = d.get(window.PDFLib.PDFName.of('Filter'));
     if (!f) return [];
     const one = (v) => String(v.toString()).replace('/', '');
     if (typeof f.asArray === 'function') return f.asArray().map(one);
