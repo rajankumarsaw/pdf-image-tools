@@ -45,16 +45,10 @@
         <small data-i18n="home.resize.desc">Width, percent or file size</small>
         <span class="hc-go" aria-hidden="true">&rarr;</span>
       </button>
-      <button type="button" class="home-card" id="home-passport" data-view="image" data-passport="1">
-        <span class="hc-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M7.5 19c1.2-2.2 3-3.3 4.5-3.3s3.3 1.1 4.5 3.3"/></svg></span>
-        <b data-i18n="home.passport">Passport photo</b>
-        <small data-i18n="home.passport.desc">35x45 mm, print sheet</small>
-        <span class="hc-go" aria-hidden="true">&rarr;</span>
-      </button>
       <button type="button" class="home-card" data-view="image">
         <span class="hc-ico"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg></span>
-        <b data-i18n="home.image">Image edit</b>
-        <small data-i18n="home.image.desc">Crop, background, brightness</small>
+        <b data-i18n="home.image">Photo editor</b>
+        <small data-i18n="home.image.desc">Passport photo, background, print sheet</small>
         <span class="hc-go" aria-hidden="true">&rarr;</span>
       </button>
     </div>
@@ -334,19 +328,19 @@
   </section>
   </section>
   <section id="view-image" class="view">
-    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.image">Image edit</b></div>
+    <div class="viewbar"><button type="button" class="back" data-home><span>&larr;</span> <span data-i18n="common.back">Back</span></button><b data-i18n="home.image">Photo editor</b></div>
   <section class="tool active" id="tool-image">
     <div class="tool-head">
-      <h2 data-i18n="ie.title">Image editor</h2>
-      <p class="lead" data-i18n="ie.lead">Crop, remove the background, put a new one behind, and adjust the light - then download once.</p>
+      <h2 data-i18n="ie.title">Photo editor</h2>
+      <p class="lead" data-i18n="ie.lead">Passport photo or any photo: crop, background, improve, print sheet, download - step by step.</p>
     </div>
 
     <details class="steps">
       <summary data-i18n="steps.title">How to use</summary>
       <ol>
         <li data-i18n="ie.step1">Choose a photo.</li>
-        <li data-i18n="ie.step2">Crop it, remove the background, adjust the light - in that order, on one screen.</li>
-        <li data-i18n="ie.step3">Press Download to save the finished image.</li>
+        <li data-i18n="ie.step2">Go step by step: 1 crop and size, 2 background, 3 improve, 4 print sheet, 5 download.</li>
+        <li data-i18n="ie.step3">Download the photo, or a print sheet with copies.</li>
       </ol>
     </details>
 
@@ -358,40 +352,41 @@
       <p class="ie-privacy" data-i18n="ie.privacy">Background removal runs on our server for a few seconds. Your photo is not saved or shared.</p>
 
       <div id="ie-work" style="display:none">
+        <ol class="ie-steps" id="ie-steps">
+          <li><button type="button" class="ie-step active" data-step="1"><b>1</b><span data-i18n="ie.st.crop">Photo</span></button></li>
+          <li><button type="button" class="ie-step" data-step="2"><b>2</b><span data-i18n="ie.st.bg">Background</span></button></li>
+          <li><button type="button" class="ie-step" data-step="3"><b>3</b><span data-i18n="ie.st.enh">Improve</span></button></li>
+          <li><button type="button" class="ie-step" data-step="4"><b>4</b><span data-i18n="ie.st.sheet">Sheet</span></button></li>
+        </ol>
+
         <div class="ie-grid">
           <div>
+            <div class="ie-topbar">
+              <span class="hint" id="ie-dims"></span>
+              <button type="button" class="chip undo" id="ie-undo" data-i18n="ie.undo">Undo</button>
+            </div>
             <div class="ie-modes" id="ie-modes" style="display:none">
               <button type="button" class="chip active" data-mode="crop" data-i18n="ie.mode.crop">Crop</button>
               <button type="button" class="chip" data-mode="brush" data-i18n="ie.mode.brush">Touch up</button>
-              <button type="button" class="chip undo" id="ie-undo" data-i18n="ie.undo">Undo</button>
             </div>
             <div class="ie-stage"><div class="ie-canvas-wrap"><canvas id="ie-canvas"></canvas><div class="ie-ring" id="ie-ring" hidden></div></div></div>
-            <div class="hint" id="ie-dims"></div>
           </div>
 
           <div class="ie-side">
-            <section class="step-card">
-              <b><span data-i18n="ie.pp.title">Passport photo</span></b>
+            <section class="step-card ie-panel" data-step="1">
+              <b><span data-i18n="ie.p1.title">Step 1 - Crop and size</span></b>
               <label class="field small" style="margin-bottom:10px"><span data-i18n="ie.pp.size">Size</span>
                 <select id="ie-pp-size">
                   <option value="" selected data-i18n="ie.pp.orig">Free size</option>
-                  <option value="35x45">35 x 45 mm - India, 300 DPI (413 x 531 px)</option>
-                  <option value="51x51">51 x 51 mm - US visa 2x2 in (600 x 600 px)</option>
+                  <option value="35x45">35 x 45 mm - passport, 300 DPI (413 x 531 px)</option>
+                  <option value="2x2in">2 x 2 inch - US visa (600 x 600 px)</option>
                   <option value="25x35">25 x 35 mm - small form (295 x 413 px)</option>
-                  <option value="35x35">35 x 35 mm - square (413 x 413 px)</option>
                 </select>
               </label>
               <div class="row" style="margin-bottom:10px">
-                <button type="button" class="btn ghost small" id="ie-pp-sheet-4" data-i18n="ie.pp.sheet.4">4x6 - 4 copies</button>
-                <button type="button" class="btn ghost small" id="ie-pp-sheet-8" data-i18n="ie.pp.sheet.8">4x6 - 8 copies</button>
-                <button type="button" class="btn ghost small" id="ie-pp-sheet-a4" data-i18n="ie.pp.sheet.a4">A4 - 24 copies</button>
+                <button type="button" class="btn small" id="ie-face-find" data-i18n="ie.face.find">Auto frame (face)</button>
               </div>
-              <p class="muted small" style="margin:0" data-i18n="ie.pp.sheet.hint">Each sheet comes as JPG and PDF, 300 DPI, with cut marks.</p>
-              <p class="muted small" style="margin:8px 0 0" data-i18n="ie.pp.hint">Pick a size, put the face inside the oval, remove the background, then make the print sheet.</p>
-            </section>
-
-            <section class="step-card">
-              <b><span data-i18n="ie.crop.title">1. Crop</span></b>
+              <label class="ie-check"><input type="checkbox" id="ie-pp-guide" checked><span data-i18n="ie.pp.guide">Show face guide</span></label>
               <div class="chips" id="ie-ratios">
                 <button type="button" class="chip active" data-ratio="free" data-i18n="cr.r.free">Free</button>
                 <button type="button" class="chip" data-ratio="1">1:1</button>
@@ -405,15 +400,35 @@
                 <button type="button" class="btn ghost small" id="ie-crop-apply" data-i18n="ie.crop.apply">Apply crop</button>
                 <button type="button" class="btn ghost small" id="ie-crop-reset" data-i18n="ie.crop.reset">Reset crop</button>
               </div>
+              <p class="muted small" style="margin:10px 0 0" data-i18n="ie.pp.hint">Pick a size, put the face inside the oval and the eyes on the line, then press Apply crop.</p>
             </section>
 
-            <section class="step-card">
-              <b><span data-i18n="ie.bg.title">2. Background</span></b>
+            <section class="step-card ie-panel" data-step="2" hidden>
+              <b><span data-i18n="ie.p2.title">Step 2 - Background</span></b>
               <button type="button" class="btn small block" id="ie-bg-run" data-i18n="bg.run">Remove background</button>
               <div class="chips" id="ie-bgopts" style="margin-top:10px">
                 <button type="button" class="chip active" data-bg="none" data-i18n="bg.bg.none">Transparent</button>
                 <button type="button" class="chip" data-bg="color" data-i18n="bg.bg.color">Colour</button>
                 <button type="button" class="chip" data-bg="image" data-i18n="bg.bg.image">My image</button>
+              </div>
+
+              <div class="row" style="margin-top:10px">
+                <div class="field small" id="ie-color-wrap" style="display:none;flex:1 1 100%">
+                  <span data-i18n="bg.bg.pick">Colour</span>
+                  <div class="chips" id="ie-swatches">
+                    <button type="button" class="chip swatch" data-colour="#ffffff"><i style="background:#ffffff"></i><span data-i18n="ie.bg.white">White</span></button>
+                    <button type="button" class="chip swatch" data-colour="#efefef"><i style="background:#efefef"></i><span data-i18n="ie.bg.grey">Light grey</span></button>
+                    <button type="button" class="chip swatch" data-colour="#d9ecfa"><i style="background:#d9ecfa"></i><span data-i18n="ie.bg.blue">Light blue</span></button>
+                    <label class="chip swatch" id="ie-color-other">
+                      <i class="swatch-more"></i><span data-i18n="ie.bg.other">Other</span>
+                      <input type="color" id="ie-color" value="#ffffff" aria-label="Other colour">
+                    </label>
+                  </div>
+                </div>
+                <label class="field small" id="ie-bgfile-wrap" style="display:none">
+                  <span data-i18n="bg.bg.pickimage">Background image</span>
+                  <input type="file" id="ie-bgfile" accept="image/*">
+                </label>
               </div>
               <div id="ie-touch" style="display:none;margin-top:14px">
                 <b style="display:block;margin-bottom:8px" data-i18n="ie.brush.title">Touch up</b>
@@ -424,64 +439,76 @@
                 <label class="field small" style="margin-top:10px"><span data-i18n="ie.brush.size">Brush size</span>
                   <input type="range" id="ie-brush-size" min="10" max="160" step="2" value="48">
                 </label>
+                <label class="field small" style="margin-top:10px"><span data-i18n="ie.bg.feather">Edge softness</span>
+                  <input type="range" id="ie-feather" min="0" max="4" step="1" value="0">
+                </label>
                 <div class="row" style="margin-top:10px">
+                  <button type="button" class="btn ghost small" id="ie-brush-undo" data-i18n="ie.brush.undo">Undo stroke</button>
                   <button type="button" class="btn ghost small" id="ie-brush-reset" data-i18n="ie.brush.reset">Reset</button>
                 </div>
                 <p class="muted small" style="margin:8px 0 0" data-i18n="ie.brush.hint">Leftover bits? Pick Erase and paint over them. Restore brings the photo back.</p>
               </div>
-              <div class="row" style="margin-top:10px">
-                <label class="field small" id="ie-color-wrap" style="display:none">
-                  <span data-i18n="bg.bg.pick">Colour</span>
-                  <input type="color" id="ie-color" value="#ffffff">
-                </label>
-                <label class="field small" id="ie-bgfile-wrap" style="display:none">
-                  <span data-i18n="bg.bg.pickimage">Background image</span>
-                  <input type="file" id="ie-bgfile" accept="image/*">
-                </label>
-              </div>
+              <p class="muted small" style="margin:10px 0 0" data-i18n="ie.p2.hint">Hair edges are cleaned automatically. White background: pick Colour and keep it at #ffffff.</p>
             </section>
 
-            <section class="step-card">
-              <b><span data-i18n="ie.adjust.title">3. Brightness and contrast</span></b>
+            <section class="step-card ie-panel" data-step="3" hidden>
+              <b><span data-i18n="ie.p3.title">Step 3 - Improve</span></b>
+              <div class="row" style="margin-bottom:12px">
+                <button type="button" class="btn small" id="ie-auto" data-i18n="ie.enh.auto">Auto fix</button>
+                <button type="button" class="btn ghost small" id="ie-upscale" data-i18n="ie.enh.up">Upscale 2x</button>
+                <button type="button" class="btn ghost small" id="ie-compare" data-i18n="ie.enh.compare">Hold to compare</button>
+              </div>
               <label class="field small" style="margin-bottom:12px"><span data-i18n="ad.brightness">Brightness</span>
                 <input type="range" id="ie-brightness" min="40" max="180" step="1" value="100">
               </label>
               <label class="field small" style="margin-bottom:12px"><span data-i18n="ad.contrast">Contrast</span>
                 <input type="range" id="ie-contrast" min="40" max="200" step="1" value="100">
               </label>
-              <label class="field small"><span data-i18n="ad.saturation">Saturation</span>
+              <label class="field small" style="margin-bottom:12px"><span data-i18n="ad.saturation">Saturation</span>
                 <input type="range" id="ie-saturation" min="0" max="200" step="1" value="100">
+              </label>
+              <label class="field small" style="margin-bottom:12px"><span data-i18n="ie.enh.sharp">Sharpen</span>
+                <input type="range" id="ie-sharpen" min="0" max="100" step="5" value="0">
+              </label>
+              <label class="field small" style="margin-bottom:12px"><span data-i18n="ie.enh.denoise">Denoise</span>
+                <input type="range" id="ie-denoise" min="0" max="100" step="10" value="0">
+              </label>
+              <label class="field small"><span data-i18n="ie.enh.temp">Warmth</span>
+                <input type="range" id="ie-temp" min="-50" max="50" step="5" value="0">
               </label>
               <div class="row" style="margin-top:12px">
                 <button type="button" class="btn ghost small" id="ie-adjust-reset" data-i18n="ad.reset">Reset</button>
               </div>
-            </section>
-
-            <section class="step-card">
-              <b><span data-i18n="ie.enh.title">4. Enhance</span></b>
-              <div class="row" style="margin-bottom:12px">
-                <button type="button" class="btn small" id="ie-auto" data-i18n="ie.enh.auto">Auto fix</button>
-                <button type="button" class="btn ghost small" id="ie-upscale" data-i18n="ie.enh.up">Upscale 2x</button>
-                <button type="button" class="btn ghost small" id="ie-compare" data-i18n="ie.enh.compare">Hold to compare</button>
-              </div>
-              <label class="field small" style="margin-bottom:12px"><span data-i18n="ie.enh.sharp">Sharpen</span>
-                <input type="range" id="ie-sharpen" min="0" max="100" step="5" value="0">
-              </label>
-              <label class="field small"><span data-i18n="ie.enh.denoise">Denoise</span>
-                <input type="range" id="ie-denoise" min="0" max="100" step="10" value="0">
-              </label>
               <p class="muted small" style="margin:10px 0 0" data-i18n="ie.enh.hint">Auto fix only changes the light. Sharpen and denoise change pixels (Undo works). No face model runs, so a face stays the same face.</p>
             </section>
 
-            <div class="dl-bar">
-              <label class="field small"><span data-i18n="cr.format">Format</span>
+            <section class="step-card ie-panel" data-step="4" hidden>
+              <b><span data-i18n="ie.p4.title">Step 4 - Print sheet and download</span></b>
+              <div class="chips" id="ie-pp-page">
+                <button type="button" class="chip active" data-page="4x6x4" data-i18n="ie.pp.sheet.4">4x6 - 4 copies</button>
+                <button type="button" class="chip" data-page="4x6x8" data-i18n="ie.pp.sheet.8">4x6 - 8 copies</button>
+                <button type="button" class="chip" data-page="a4" data-i18n="ie.pp.sheet.a4">A4 - up to 24</button>
+              </div>
+              <label class="field small" style="margin-top:12px"><span data-i18n="ie.pp.qty">Copies</span>
+                <input type="number" id="ie-pp-qty" min="1" max="24" step="1" value="4">
+              </label>
+              <button type="button" class="btn small block" id="ie-pp-make" data-i18n="ie.pp.make" style="margin-top:10px">Make print sheet</button>
+              <p class="muted small" style="margin:10px 0 0" data-i18n="ie.pp.sheet.hint">Each sheet comes as JPG and PDF, 300 DPI, 4 px black border, with a gap between photos.</p>
+              <hr style="border:0;border-top:1px solid #e6eaf2;margin:14px 0">
+              <label class="field small" style="margin-bottom:10px"><span data-i18n="cr.format">Format</span>
                 <select id="ie-format">
                   <option value="image/png">PNG</option>
                   <option value="image/jpeg">JPEG</option>
                   <option value="image/webp">WebP</option>
                 </select>
               </label>
-              <button class="btn" id="ie-download" data-i18n="ie.download">Download</button>
+              <button type="button" class="btn block" id="ie-download" data-i18n="ie.download">Download photo</button>
+              <p class="muted small" style="margin:10px 0 0" data-i18n="ie.p5.hint">The print sheet downloads right below the photo, as JPG and PDF.</p>
+            </section>
+
+            <div class="ie-nav">
+              <button type="button" class="btn ghost" id="ie-prev" data-i18n="ie.prev">Back</button>
+              <button type="button" class="btn" id="ie-next" data-i18n="ie.next">Next</button>
             </div>
           </div>
         </div>
@@ -492,6 +519,7 @@
     </div>
   </section>
   </section>
+
 </main>
 
 <footer class="site-footer">

@@ -19,6 +19,13 @@
     ppIntent: false, // arrived from the Passport photo card
     undo: [], // snapshots, newest last
     brush: { mode: null, size: 48, initial: null, strokes: [], live: null, at: null },
+    step: 1, // which wizard step is open (1..5)
+    guide: true, // face guide overlay in step 1
+    page: '4x6x4', // print sheet preset
+    qty: 4, // copies on the sheet
+    feather: 0, // px of edge softening after a cutout
+    temp: 0, // warmth, -50 (cool) to 50 (warm)
+    modesShown: false, // the Crop / Touch up switch appears after background removal
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -157,26 +164,39 @@
     }
     const ppSize = $('#ie-pp-size');
     if (ppSize) ppSize.addEventListener('change', () => applyPassportSize(ppSize.value));
-    const ppSheetA4 = $('#ie-pp-sheet-a4');
-    if (ppSheetA4) ppSheetA4.addEventListener('click', () => printSheet('a4'));
-    const ppSheet8 = $('#ie-pp-sheet-8');
-    if (ppSheet8) ppSheet8.addEventListener('click', () => printSheet('4x6x8'));
-    const ppSheet4 = $('#ie-pp-sheet-4');
-    if (ppSheet4) ppSheet4.addEventListener('click', () => printSheet('4x6x4'));
-    const homePp = $('#home-passport');
-    if (homePp)
-      homePp.addEventListener('click', () => {
-        S.ppIntent = true;
-        setTimeout(() => {
-          const sel = $('#ie-pp-size');
-          if (sel) {
-            sel.value = '35x45';
-            sel.dispatchEvent(new Event('change', { bubbles: true }));
-          }
-          const card = $('#ie-pp-size');
-          if (card) card.scrollIntoView({ block: 'center' });
-        }, 400);
-      });
+    $$('#ie-swatches .chip[data-colour]').forEach((b) =>
+      b.addEventListener('click', () => {
+        $$('#ie-swatches .chip[data-colour]').forEach((x) => x.classList.toggle('active', x === b));
+        setBackground(b.dataset.colour);
+      })
+    );
+    const fe = $('#ie-feather');
+    if (fe) fe.addEventListener('input', () => { S.feather = parseInt(fe.value, 10) || 0; render(); });
+    const tp = $('#ie-temp');
+    if (tp) tp.addEventListener('input', () => { S.temp = parseInt(tp.value, 10) || 0; render(); });
+    const ff = $('#ie-face-find');
+    if (ff) ff.addEventListener('click', autoFrame);
+    const guide = $('#ie-pp-guide');
+    if (guide) guide.addEventListener('change', () => { S.guide = guide.checked; render(); });
+    $$('#ie-pp-page .chip').forEach((b) =>
+      b.addEventListener('click', () => {
+        $$('#ie-pp-page .chip').forEach((x) => x.classList.toggle('active', x === b));
+        S.page = b.dataset.page;
+        const q = $('#ie-pp-qty');
+        if (q) q.value = S.page === 'a4' ? 24 : S.page === '4x6x8' ? 8 : 4;
+        S.qty = parseInt(q ? q.value : '4', 10) || 4;
+      })
+    );
+    const qty = $('#ie-pp-qty');
+    if (qty) qty.addEventListener('input', () => { S.qty = Math.max(1, Math.min(24, parseInt(qty.value, 10) || 1)); });
+    const make = $('#ie-pp-make');
+    if (make) make.addEventListener('click', () => printSheet(S.page, S.qty));
+    // step navigation
+    $$('#ie-steps .ie-step').forEach((b) => b.addEventListener('click', () => goStep(parseInt(b.dataset.step, 10))));
+    const prev = $('#ie-prev');
+    if (prev) prev.addEventListener('click', () => goStep(S.step - 1));
+    const next = $('#ie-next');
+    if (next) next.addEventListener('click', () => goStep(S.step + 1));
     const sharp = $('#ie-sharpen');
     if (sharp) sharp.addEventListener('change', () => sharpenImage(parseInt(sharp.value, 10) || 0));
     const den = $('#ie-denoise');
@@ -185,9 +205,23 @@
   });
 
   function filter() {
-    return (
-      'brightness(' + S.adjust.b + '%) contrast(' + S.adjust.c + '%) saturate(' + S.adjust.s + '%)'
-    );
+    const base =
+      'brightness(' + S.adjust.b + '%) contrast(' + S.adjust.c + '%) saturate(' + S.adjust.s + '%)';
+    return S.cut && S.feather ? base + ' blur(' + S.feather + 'px)' : base;
+  }
+
+  /* warmth: a thin colour wash that only touches pixels that are already there */
+  function applyTemp(ctx, w, h) {
+    if (!S.temp) return;
+    const v = S.temp;
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle =
+      v > 0
+        ? 'rgba(255,150,40,' + (v / 50) * 0.16 + ')'
+        : 'rgba(60,130,255,' + (-v / 50) * 0.16 + ')';
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
   }
 
   async function load() {
@@ -233,6 +267,12 @@
       $('#ie-bgfile-wrap').style.display = 'none';
       $('#ie-work').style.display = 'block';
       setStatus('#ie-status', '');
+      S.step = 1;
+      S.page = '4x6x4';
+      S.qty = 4;
+      const qEl = $('#ie-pp-qty');
+      if (qEl) qEl.value = 4;
+      syncSteps();
       render();
     } catch (e) {
       setStatus('#ie-status', errText(e), 'err');
@@ -257,21 +297,24 @@
       if (d0) d0.textContent = t('ie.enh.orig');
       return;
     }
-    if (S.cut) {
-      if (S.bg.mode === 'color') {
-        ctx.fillStyle = S.bg.color;
-        ctx.fillRect(0, 0, cv.width, cv.height);
-      } else if (S.bg.mode === 'image' && S.bg.img) {
-        cover(ctx, S.bg.img, cv.width, cv.height);
-      }
+    /* the chosen background fills the whole canvas, not just the photo's own
+       rectangle, so no transparent strip can survive inside the crop frame */
+    if (S.bg.mode === 'color') {
+      ctx.fillStyle = S.bg.color;
+      ctx.fillRect(0, 0, cv.width, cv.height);
+    } else if (S.bg.mode === 'image' && S.bg.img) {
+      cover(ctx, S.bg.img, cv.width, cv.height);
     }
     ctx.filter = filter();
     ctx.drawImage(S.cut || S.base, 0, 0, cv.width, cv.height);
     ctx.filter = 'none';
+    applyTemp(ctx, cv.width, cv.height);
+    const stage = cv.closest('.ie-stage');
+    if (stage) stage.classList.toggle('is-checker', S.bg.mode === 'none' && !!S.cut);
     const d = $('#ie-dims');
     if (d) d.textContent = S.base.width + ' × ' + S.base.height + ' px';
     drawCropOverlay(ctx, cv);
-    if (S.pp.w) drawFaceGuide(ctx, cv);
+    if (S.pp.w && S.guide && S.step === 1) drawFaceGuide(ctx, cv);
   }
 
   function drawCropOverlay(ctx, cv) {
@@ -283,6 +326,17 @@
     const w = r.w * S.scale;
     const h = r.h * S.scale;
     const full = Math.abs(r.w - S.base.width) < 1 && Math.abs(r.h - S.base.height) < 1 && r.x === 0 && r.y === 0;
+    if (S.step !== 1) {
+      /* later steps: only show which part will be exported, no handles */
+      if (full) return;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(37,99,235,.85)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 5]);
+      ctx.strokeRect(x, y, w, h);
+      ctx.restore();
+      return;
+    }
     if (!full) {
       ctx.save();
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
@@ -457,6 +511,45 @@
     render();
   }
 
+  /* ---- steps: 1 crop, 2 background, 3 improve, 4 sheet, 5 download ---- */
+
+  function syncSteps() {
+    $$('#ie-steps .ie-step').forEach((b) => {
+      const n = parseInt(b.dataset.step, 10);
+      b.classList.toggle('active', n === S.step);
+      b.classList.toggle('done', n < S.step);
+      b.setAttribute('aria-current', n === S.step ? 'step' : 'false');
+    });
+    $$('.ie-panel').forEach((p) => {
+      p.hidden = parseInt(p.dataset.step, 10) !== S.step;
+    });
+    const modes = $('#ie-modes');
+    if (modes) modes.style.display = S.modesShown && (S.step === 1 || S.step === 2) ? 'flex' : 'none';
+    const prev = $('#ie-prev');
+    const next = $('#ie-next');
+    if (prev) prev.disabled = S.step <= 1;
+    if (next) {
+      next.textContent = S.step >= 4 ? t('ie.done') : t('ie.next');
+      next.disabled = S.step >= 4;
+    }
+  }
+
+  function goStep(n) {
+    if (!S.base) {
+      /* no photo yet: say why nothing happened instead of a silent no-op */
+      setStatus('#ie-status', t('ad.err.nofile'), 'warn');
+      return;
+    }
+    S.step = Math.max(1, Math.min(4, n));
+    if (S.step === 1) setMode('crop');
+    syncSteps();
+    render();
+    if (window.innerWidth < 760) {
+      const work = $('#ie-work');
+      if (work && work.scrollIntoView) work.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  }
+
   /* ---- undo: whole-editor snapshots ---- */
 
   function snapshot() {
@@ -613,12 +706,17 @@
     ctx.restore();
   }
 
+  if (location.search.indexOf('qa=1') >= 0) {
+    // QA only: read the current crop rect, size preset and step
+    window.__ieState = () => ({ rect: S.rect && { ...S.rect }, pp: { ...S.pp }, step: S.step, base: S.base && { w: S.base.width, h: S.base.height } });
+  }
+
   /* ---- passport photo: exact sizes, face guide, print sheet ---- */
 
   const PP_DPI = 300;
   const MM = [
     ['35x45', 35, 45],
-    ['51x51', 51, 51],
+    ['2x2in', 50.8, 50.8], // 2 x 2 inch = 600 x 600 px at 300 DPI
     ['25x35', 25, 35],
   ];
 
@@ -628,18 +726,24 @@
 
   function applyPassportSize(value) {
     if (!S.base) return;
+    const fullRect = () => ({ x: 0, y: 0, w: S.base.width, h: S.base.height });
     if (!value) {
       S.pp = { mm: '', w: 0, h: 0 };
-      S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
+      S.rect = fullRect();
       setMode('crop');
       render();
       return;
     }
     const row = MM.find((r) => r[0] === value);
-    if (!row) return;
+    if (!row) {
+      setStatus('#ie-status', t('ie.pp.size.unknown'), 'warn');
+      return;
+    }
     const tw = mmToPx(row[1]);
     const th = mmToPx(row[2]);
     S.pp = { mm: row[1] + ' x ' + row[2] + ' mm', w: tw, h: th };
+    /* the frame keeps the exact aspect and covers as much of the photo as it
+       can; nothing is cut yet, so another size can be picked at any time */
     const aspect = tw / th;
     const bw = S.base.width;
     const bh = S.base.height;
@@ -653,8 +757,77 @@
     const y = Math.round(Math.max(0, Math.min(bh - h, bh * 0.04)));
     S.rect = { x, y, w, h };
     setMode('crop');
-    applyCrop();
+    render();
     setStatus('#ie-status', t('ie.pp.done', { w: tw, h: th, mm: S.pp.mm }), 'ok');
+  }
+
+  /* ---- auto frame: MediaPipe face landmarks decide where the head sits ---- */
+
+  let faceLib = null;
+  const FACE_MOD = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+  const FACE_MODEL = 'vendor/face_landmarker.task';
+
+  async function loadFaceLib() {
+    if (faceLib) return faceLib;
+    const mod = await import(FACE_MOD);
+    const files = await mod.FilesetResolver.forVisionTasks(FACE_MOD + '/wasm');
+    faceLib = await mod.FaceLandmarker.createFromOptions(files, {
+      baseOptions: { modelAssetPath: new URL(FACE_MODEL, location.href).href, delegate: 'CPU' },
+      runningMode: 'IMAGE',
+      numFaces: 1,
+    });
+    return faceLib;
+  }
+
+  async function autoFrame() {
+    if (!S.base) return setStatus('#ie-status', t('ad.err.nofile'), 'warn');
+    const btn = $('#ie-face-find');
+    if (btn) btn.disabled = true;
+    setStatus('#ie-status', t('ie.face.working'));
+    try {
+      const lib = await loadFaceLib();
+      const out = lib.detect(S.base);
+      const lm = out && out.faceLandmarks && out.faceLandmarks[0];
+      if (!lm) {
+        setStatus('#ie-status', t('ie.face.none'), 'warn');
+        return;
+      }
+      const W = S.base.width;
+      const H = S.base.height;
+      const yBrow = lm[10].y * H; // forehead, just under the hairline
+      const yChin = lm[152].y * H;
+      const eyeY = ((lm[33].y + lm[263].y) / 2) * H;
+      const faceX = ((lm[33].x + lm[263].x) / 2) * W;
+      const faceH = Math.max(10, yChin - yBrow);
+      /* hair sits above the landmark brow point; a small allowance cut the top
+         of the head off on people with more hair, so allow for the hair and
+         keep a margin above the crown */
+      const crown = yBrow - 0.30 * faceH;
+      const headH = yChin - crown;
+      const aspect = S.pp.w && S.pp.h ? S.pp.w / S.pp.h : W / H;
+      let fh = headH / 0.72; // head 72% of the frame height (passport range is 70-80%)
+      let fw = fh * aspect;
+      if (fw > W) {
+        fw = W;
+        fh = fw / aspect;
+      }
+      if (fh > H) {
+        fh = H;
+        fw = fh * aspect;
+      }
+      let x = faceX - fw / 2;
+      let y = crown - 0.08 * fh; // 8% empty above the crown, chin sits near 80%
+      x = Math.max(0, Math.min(W - fw, x));
+      y = Math.max(0, Math.min(H - fh, y));
+      S.rect = { x: Math.round(x), y: Math.round(y), w: Math.round(fw), h: Math.round(fh) };
+      setMode('crop');
+      render();
+      setStatus('#ie-status', t('ie.face.done'), 'ok');
+    } catch (e) {
+      setStatus('#ie-status', t('ie.face.fail'), 'warn');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   function drawFaceGuide(ctx, cv) {
@@ -697,6 +870,9 @@
     S.bg.color = color;
     const col = $('#ie-color');
     if (col) col.value = color;
+    $$('#ie-swatches .chip[data-colour]').forEach((x) =>
+      x.classList.toggle('active', (x.dataset.colour || '').toLowerCase() === String(color).toLowerCase())
+    );
     $$('#ie-bgopts .chip').forEach((x) => x.classList.toggle('active', x.dataset.bg === 'color'));
     const wrap = $('#ie-color-wrap');
     if (wrap) wrap.style.display = 'block';
@@ -706,9 +882,10 @@
 
   /* the finished image at the exact passport pixel size */
   function finishedCanvas(opaque) {
+    const r = S.rect || { x: 0, y: 0, w: S.base.width, h: S.base.height };
     const cv = document.createElement('canvas');
-    cv.width = S.base.width;
-    cv.height = S.base.height;
+    cv.width = Math.max(1, Math.round(r.w));
+    cv.height = Math.max(1, Math.round(r.h));
     const ctx = cv.getContext('2d');
     if (S.bg.mode === 'color') {
       ctx.fillStyle = S.bg.color;
@@ -720,8 +897,9 @@
       ctx.fillRect(0, 0, cv.width, cv.height);
     }
     ctx.filter = filter();
-    ctx.drawImage(S.cut || S.base, 0, 0);
+    ctx.drawImage(S.cut || S.base, r.x, r.y, r.w, r.h, 0, 0, cv.width, cv.height);
     ctx.filter = 'none';
+    applyTemp(ctx, cv.width, cv.height);
     if (!S.pp.w) return cv;
     const out = document.createElement('canvas');
     out.width = S.pp.w;
@@ -733,27 +911,37 @@
     return out;
   }
 
-  async function printSheet(kind) {
+  async function printSheet(kind, qty) {
     if (!S.base) return setStatus('#ie-status', t('ad.err.nofile'), 'warn');
     if (!S.pp.w) {
-      setStatus('#ie-status', t('ie.pp.sheet.small'), 'warn');
-      return;
+      /* no size picked yet: use the passport default instead of sending the
+         user back to step 1 - the sheet button should always make a sheet */
+      const sel = $('#ie-pp-size');
+      if (sel) sel.value = '35x45';
+      applyPassportSize('35x45');
+      if (!S.pp.w) {
+        setStatus('#ie-status', t('ie.pp.sheet.small'), 'warn');
+        return;
+      }
+      setStatus('#ie-status', t('ie.pp.sheet.auto'), 'ok');
     }
     const full = finishedCanvas(true);
     const isA4 = kind === 'a4';
     const sheetW = isA4 ? 2480 : Math.round(4 * PP_DPI);
     const sheetH = isA4 ? 3508 : Math.round(6 * PP_DPI);
-    /* the 8-copy 4x6 sheet turns each photo 90 degrees: 45 x 35 mm per copy
-       fits 2 across and 4 down at the full 35x45 size */
     const four = kind === '4x6x4';
-    const small = kind === '4x6x8' || four;
-    const mmPx0 = (mm) => Math.round((mm / 25.4) * PP_DPI);
+    const rotated = four || kind === '4x6x8';
+    const mmPx = (mm) => Math.round((mm / 25.4) * PP_DPI);
+    const hardCap = isA4 ? 24 : four ? 4 : 8;
+    const want = Math.max(1, Math.min(hardCap, parseInt(qty, 10) || hardCap));
+
     let copyW = full.width;
     let copyH = full.height;
     let source = full;
-    if (small) {
-      copyW = mmPx0(45);
-      copyH = mmPx0(35);
+    if (rotated) {
+      /* 45 x 35 mm per copy, turned 90 degrees: two fit across a 4x6 sheet */
+      copyW = mmPx(45);
+      copyH = mmPx(35);
       const rot = document.createElement('canvas');
       rot.width = copyW;
       rot.height = copyH;
@@ -765,79 +953,65 @@
       rctx.drawImage(full, 0, 0, copyH, copyW);
       source = rot;
     }
-    const src = document.createElement('canvas');
-    src.width = copyW;
-    src.height = copyH;
-    {
-      const sctx = src.getContext('2d');
-      sctx.imageSmoothingEnabled = true;
-      sctx.imageSmoothingQuality = 'high';
-      if (source === full) sctx.drawImage(full, 0, 0, copyW, copyH);
-      else sctx.drawImage(source, 0, 0);
-    }
+
+    /* the grid that holds `want` copies. A gap is needed for cutting, so a
+       layout with a real gap always wins over a tighter one with none. */
+    const MIN_GAP_MM = 2;
+    const cands = [];
+    [6, 5, 4, 3, 2, 1, 0].forEach((gapMm) => {
+      const g = mmPx(gapMm);
+      for (let cols = 1; cols <= 12; cols++) {
+        const rows = Math.ceil(want / cols);
+        const needW = cols * copyW + (cols - 1) * g;
+        const needH = rows * copyH + (rows - 1) * g;
+        if (needW > sheetW || needH > sheetH) continue;
+        cands.push({ cols, rows, gap: g, waste: cols * rows - want, gapMm });
+      }
+    });
+    cands.sort((a, b) => {
+      const ga = a.gapMm >= MIN_GAP_MM ? 0 : 1;
+      const gb = b.gapMm >= MIN_GAP_MM ? 0 : 1;
+      return ga - gb || a.waste - b.waste || b.gap - a.gap;
+    });
+    const best = cands[0] || null;
+    if (!best) return setStatus('#ie-status', t('ie.pp.sheet.small'), 'warn');
+
     const sheet = document.createElement('canvas');
     sheet.width = sheetW;
     sheet.height = sheetH;
     const ctx = sheet.getContext('2d');
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, sheetW, sheetH);
-    const mmPx = (mm) => Math.round((mm / 25.4) * PP_DPI);
-    /* how many copies fit: try a roomy gap first, shrink it only if that
-       buys more copies, and never go past the sheet's cap */
-    const cap = isA4 ? 24 : four ? 4 : small ? 8 : 12;
-    let best = null;
-    [6, 5, 4, 3, 2, 1, 0].forEach((gapMm) => {
-      const g = mmPx(gapMm);
-      const maxC = Math.max(1, Math.floor((sheetW + g) / (src.width + g)));
-      const maxR = Math.max(1, Math.floor((sheetH + g) / (src.height + g)));
-      let pick = null;
-      for (let c = 1; c <= maxC; c++) {
-        for (let r = 1; r <= maxR; r++) {
-          if (c * r > cap) continue;
-          if (!pick || c * r > pick.n || (c * r === pick.n && Math.abs(c - r) < Math.abs(pick.cols - pick.rows))) {
-            pick = { cols: c, rows: r, n: c * r };
-          }
-        }
-      }
-      if (pick && (!best || pick.n > best.n)) best = { gap: g, cols: pick.cols, rows: pick.rows, n: pick.n };
-    });
-    const gap = four ? mmPx0(4) : small ? mmPx0(3) : best.gap;
-    const cols = small ? 2 : best.cols;
-    const rows = four ? 2 : small ? 4 : best.rows;
-    const totalW = cols * src.width + (cols - 1) * gap;
-    const totalH = rows * src.height + (rows - 1) * gap;
+    const totalW = best.cols * copyW + (best.cols - 1) * best.gap;
+    const totalH = best.rows * copyH + (best.rows - 1) * best.gap;
     const x0 = Math.round((sheetW - totalW) / 2);
-    const y0 = four
-      ? Math.round((sheetH / 2 - totalH) / 2) // top half of the sheet
-      : Math.round((sheetH - totalH) / 2);
+    const y0 = four ? Math.round((sheetH / 2 - totalH) / 2) : Math.round((sheetH - totalH) / 2);
     let n = 0;
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const x = x0 + c * (src.width + gap);
-        const y = y0 + r * (src.height + gap);
-        ctx.drawImage(src, x, y);
-        // 4 px frame inside the photo: it stays on the print after cutting
+    for (let r = 0; r < best.rows && n < want; r++) {
+      for (let c = 0; c < best.cols && n < want; c++) {
+        const x = x0 + c * (copyW + best.gap);
+        const y = y0 + r * (copyH + best.gap);
+        ctx.drawImage(source, x, y);
+        /* 4 px black frame inside the photo: it stays on the print after cutting */
         const b = 4;
         ctx.strokeStyle = '#000000';
         ctx.lineWidth = b;
-        ctx.strokeRect(x + b / 2, y + b / 2, src.width - b, src.height - b);
-        ctx.strokeStyle = 'rgba(0,0,0,.35)';
-        ctx.lineWidth = 1;
+        ctx.strokeRect(x + b / 2, y + b / 2, copyW - b, copyH - b);
         n++;
       }
     }
+
     const blob = await canvasToBlob(sheet, 'image/jpeg', 0.95);
     const sizeLabel = isA4 ? 'A4' : four ? '4x6 in, top half' : '4x6 in';
-    const copyMm = small ? '35x45 mm' : Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
-    const base = 'passport-sheet-' + (isA4 ? 'a4' : four ? '4x6-4' : small ? '4x6-8' : '4x6');
+    const copyMm = Math.round((copyW / PP_DPI) * 25.4) + 'x' + Math.round((copyH / PP_DPI) * 25.4) + ' mm';
+    const base = 'passport-sheet-' + (isA4 ? 'a4' : four ? '4x6-4' : '4x6-8') + '-' + n;
     addResult('#ie-results', {
       name: base + '.jpg',
-      detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (small ? ' · rotated 90 degrees on the sheet - same size, turn after cutting' : '') + ' · ' + fmtBytes(blob.size),
+      detail: n + ' copies · ' + copyMm + ' each · ' + sizeLabel + ' · 300 DPI' + (rotated ? ' · ' + t('ie.pp.sheet.rot') : '') + ' · ' + fmtBytes(blob.size),
       blob,
       filename: base + '.jpg',
       preview: URL.createObjectURL(blob),
     });
-    // the same sheet as a print-ready PDF
     try {
       await ensurePdfLib();
       if (window.PDFLib) {
@@ -860,8 +1034,9 @@
     } catch (e) {
       /* the JPG is already there; the PDF is a bonus */
     }
-    const msg = four ? t('ie.pp.sheet.4.done') : t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm + (small ? ' - ' + t('ie.pp.sheet.rotated') : '');
-    setStatus('#ie-status', msg, 'ok');
+    setStatus('#ie-status', t('ie.pp.sheet.done2', { n, size: sizeLabel }) + ' ' + n + ' x ' + copyMm, 'ok');
+    const box = $('#ie-results');
+    if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
 
   function applyCrop() {
@@ -897,21 +1072,121 @@
   const API_BASE = 'https://vercel-two-mu.vercel.app';
 
   function squareJpeg(canvas, n, q) {
+    const s = Math.min(n / canvas.width, n / canvas.height);
+    const w = Math.max(1, Math.round(canvas.width * s));
+    const h = Math.max(1, Math.round(canvas.height * s));
+    const x = Math.round((n - w) / 2);
+    const y = Math.round((n - h) / 2);
+    const fit = document.createElement('canvas');
+    fit.width = w;
+    fit.height = h;
+    const fctx = fit.getContext('2d');
+    fctx.imageSmoothingEnabled = true;
+    fctx.imageSmoothingQuality = 'high';
+    fctx.drawImage(canvas, 0, 0, w, h);
     const cv = document.createElement('canvas');
     cv.width = n;
     cv.height = n;
     const ctx = cv.getContext('2d');
     ctx.fillStyle = '#7f7f7f';
     ctx.fillRect(0, 0, n, n);
-    const s = Math.min(n / canvas.width, n / canvas.height);
-    const w = Math.round(canvas.width * s);
-    const h = Math.round(canvas.height * s);
-    const x = Math.round((n - w) / 2);
-    const y = Math.round((n - h) / 2);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(canvas, x, y, w, h);
+    /* Mirror padding, not a stretched border row: stretching one row/column
+       across the whole padding paints a flat colour band next to the subject,
+       which the model reads as "the photo ends here" and cuts that part off.
+       Mirrored tiles continue the photo's own texture, so a subject touching
+       the frame keeps its body. */
+    const blit = (dx, dy, fx, fy) => {
+      if (dx + w <= 0 || dx >= n || dy + h <= 0 || dy >= n) return;
+      ctx.save();
+      ctx.translate(fx ? dx + w : dx, fy ? dy + h : dy);
+      ctx.scale(fx ? -1 : 1, fy ? -1 : 1);
+      ctx.drawImage(fit, 0, 0, w, h);
+      ctx.restore();
+    };
+    blit(x, y, false, false);
+    for (let dx = x - w; dx > -w; dx -= w) blit(dx, y, true, false);
+    for (let dx = x + w; dx < n; dx += w) blit(dx, y, true, false);
+    for (let dy = y - h; dy > -h; dy -= h) blit(x, dy, false, true);
+    for (let dy = y + h; dy < n; dy += h) blit(x, dy, false, true);
+    for (let dx = x - w; dx > -w; dx -= w) {
+      for (let dy = y - h; dy > -h; dy -= h) blit(dx, dy, true, true);
+      for (let dy = y + h; dy < n; dy += h) blit(dx, dy, true, true);
+    }
+    for (let dx = x + w; dx < n; dx += w) {
+      for (let dy = y - h; dy > -h; dy -= h) blit(dx, dy, true, true);
+      for (let dy = y + h; dy < n; dy += h) blit(dx, dy, true, true);
+    }
     return { jpeg: cv.toDataURL('image/jpeg', q).split(',')[1], box: { x: x, y: y, w: w, h: h }, n: n };
+  }
+
+  /* largest connected piece of the mask, grown by a few px, so stray blobs of
+     background (a chair, a hand rail, the second person out of focus) do not
+     survive. Runs on a 256 grid: the keep-mask does not need pixel precision. */
+  function largestPiece(mask, w, h) {
+    const G = 256;
+    const gw = Math.max(8, Math.min(G, w));
+    const gh = Math.max(8, Math.round(gw * h / w));
+    const sm = document.createElement('canvas');
+    sm.width = gw;
+    sm.height = gh;
+    const sctx = sm.getContext('2d');
+    const sid = sctx.createImageData(gw, gh);
+    for (let gy = 0; gy < gh; gy++) {
+      const sy = Math.min(h - 1, Math.floor(gy * h / gh));
+      for (let gx = 0; gx < gw; gx++) {
+        const sx = Math.min(w - 1, Math.floor(gx * w / gw));
+        const v = mask[(sy * w + sx) * 4 + 3];
+        const o = (gy * gw + gx) * 4;
+        sid.data[o] = v;
+        sid.data[o + 1] = v;
+        sid.data[o + 2] = v;
+        sid.data[o + 3] = 255;
+      }
+    }
+    sctx.putImageData(sid, 0, 0);
+    const b = new Uint8Array(gw * gh);
+    for (let i = 0; i < gw * gh; i++) b[i] = sid.data[i * 4] > 38 ? 1 : 0;
+    const lab = new Int32Array(gw * gh);
+    let cur = 0;
+    let best = 0;
+    let bestLab = 0;
+    const stack = new Int32Array(gw * gh);
+    for (let i0 = 0; i0 < gw * gh; i0++) {
+      if (!b[i0] || lab[i0]) continue;
+      cur++;
+      let sp = 0;
+      stack[sp++] = i0;
+      lab[i0] = cur;
+      let cnt = 0;
+      while (sp) {
+        const p = stack[--sp];
+        cnt++;
+        const py = (p / gw) | 0;
+        const px = p - py * gw;
+        if (px > 0 && b[p - 1] && !lab[p - 1]) { lab[p - 1] = cur; stack[sp++] = p - 1; }
+        if (px < gw - 1 && b[p + 1] && !lab[p + 1]) { lab[p + 1] = cur; stack[sp++] = p + 1; }
+        if (py > 0 && b[p - gw] && !lab[p - gw]) { lab[p - gw] = cur; stack[sp++] = p - gw; }
+        if (py < gh - 1 && b[p + gw] && !lab[p + gw]) { lab[p + gw] = cur; stack[sp++] = p + gw; }
+      }
+      if (cnt > best) { best = cnt; bestLab = cur; }
+    }
+    if (!bestLab) return;
+    for (let gy = 0; gy < gh; gy++) {
+      for (let gx = 0; gx < gw; gx++) {
+        const o = (gy * gw + gx) * 4;
+        let keep = 0;
+        for (let dy = -2; dy <= 2 && !keep; dy++) {
+          const yy = gy + dy;
+          if (yy < 0 || yy >= gh) continue;
+          for (let dx = -2; dx <= 2; dx++) {
+            const xx = gx + dx;
+            if (xx < 0 || xx >= gw) continue;
+            if (lab[yy * gw + xx] === bestLab) { keep = 1; break; }
+          }
+        }
+        if (!keep) mask[o + 3] = 0;
+      }
+    }
   }
 
   async function postMask(path, jpegB64, timeoutMs) {
@@ -935,49 +1210,264 @@
     }
   }
 
-  async function serverMask(canvas) {
-    let out;
-    let sq;
-    sq = squareJpeg(canvas, 1024, 0.92);
-    out = await postMask('/api/remove-bg-isnet', sq.jpeg, 45000);
-    const M = out.m;
-    const alpha = out.alpha;
+  async function serverMask(canvas, onNote) {
+    const W = canvas.width;
+    const H = canvas.height;
+    const MAX_CALLS = 3;
+    let calls = 0;
+    let alpha = null;      // current mask, full canvas, as a canvas
+    let cov = 0;
 
-    const maskCv = document.createElement('canvas');
-    maskCv.width = M;
-    maskCv.height = M;
-    const mctx = maskCv.getContext('2d');
-    const mid = mctx.createImageData(M, M);
-    for (let i = 0; i < M * M; i++) {
-      const a = alpha.charCodeAt(i);
-      mid.data[i * 4] = a;
-      mid.data[i * 4 + 1] = a;
-      mid.data[i * 4 + 2] = a;
-      mid.data[i * 4 + 3] = 255;
+    const maskFromAlpha = (al, m) => {
+      const c = document.createElement('canvas');
+      c.width = m;
+      c.height = m;
+      const x = c.getContext('2d');
+      const id = x.createImageData(m, m);
+      for (let i = 0; i < m * m; i++) {
+        const v = al.charCodeAt(i);
+        id.data[i * 4] = v;
+        id.data[i * 4 + 1] = v;
+        id.data[i * 4 + 2] = v;
+        id.data[i * 4 + 3] = 255;
+      }
+      x.putImageData(id, 0, 0);
+      return c;
+    };
+    const coverageOf = (al) => {
+      let hits = 0;
+      for (let i = 0; i < al.length; i += 7) if (al.charCodeAt(i) > 127) hits++;
+      return hits / (al.length / 7);
+    };
+    const bboxOf = (cv) => {
+      const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+      let x0 = cv.width, y0 = cv.height, x1 = -1, y1 = -1;
+      for (let y = 0; y < cv.height; y++) {
+        for (let x = 0; x < cv.width; x++) {
+          if (d[(y * cv.width + x) * 4] > 127) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      return x1 < 0 ? null : { x0: x0, y0: y0, x1: x1, y1: y1 };
+    };
+    /* run the model on one rectangle of the photo, return a full-frame mask */
+    const runRect = async (rx, ry, rw, rh) => {
+      const crop = document.createElement('canvas');
+      crop.width = rw;
+      crop.height = rh;
+      crop.getContext('2d').drawImage(canvas, rx, ry, rw, rh, 0, 0, rw, rh);
+      const sq = squareJpeg(crop, 1024, 0.92);
+      const out = await postMask('/api/remove-bg-isnet', sq.jpeg, 45000);
+      calls++;
+      if (!out.m || out.alpha.length !== out.m * out.m) return null;
+      const mc = maskFromAlpha(out.alpha, out.m);
+      const k = out.m / sq.n;
+      const full = document.createElement('canvas');
+      full.width = W;
+      full.height = H;
+      const fctx = full.getContext('2d');
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = 'high';
+      fctx.drawImage(mc, sq.box.x * k, sq.box.y * k, sq.box.w * k, sq.box.h * k, rx, ry, rw, rh);
+      return full;
+    };
+
+    let full = await runRect(0, 0, W, H);
+    if (!full) throw new Error('bad mask');
+    alpha = full;
+    cov = coverageOf(alpha);
+
+    /* Crop chain: a full-body photo fitted into the 1024 square leaves the
+       person ~120 px tall and the mask comes back thin or broken. While the
+       subject still covers under a quarter of the frame, crop to it (with a
+       small margin) and run again, up to three server calls in total. A new
+       pass is only kept when it is not worse than the one before. */
+    for (let step = 0; step < MAX_CALLS - 1; step++) {
+      const bb = bboxOf(alpha);
+      if (!bb) break;
+      const bw = bb.x1 - bb.x0 + 1;
+      const bh = bb.y1 - bb.y0 + 1;
+      if ((bw * bh) / (W * H) >= 0.25) break;
+      if (onNote) onNote();
+      const mx = bw * 0.08 + 6;
+      const my = bh * 0.08 + 6;
+      const rx = Math.max(0, Math.floor(bb.x0 - mx));
+      const ry = Math.max(0, Math.floor(bb.y0 - my));
+      const rw = Math.min(W - rx, Math.ceil(bw + 2 * mx));
+      const rh = Math.min(H - ry, Math.ceil(bh + 2 * my));
+      if (rw < 24 || rh < 24) break;
+      let next = null;
+      try {
+        next = await runRect(rx, ry, rw, rh);
+      } catch (e) {
+        break;
+      }
+      if (!next) break;
+      const nc = coverageOf(next);
+      if (nc < Math.max(0.02, cov * 0.85)) break;
+      alpha = next;
+      cov = nc;
     }
-    mctx.putImageData(mid, 0, 0);
-
-    const w = canvas.width;
-    const h = canvas.height;
-    const k = M / sq.n;
-    const big = document.createElement('canvas');
-    big.width = w;
-    big.height = h;
-    const bctx = big.getContext('2d');
-    bctx.imageSmoothingEnabled = true;
-    bctx.imageSmoothingQuality = 'high';
-    bctx.drawImage(maskCv, sq.box.x * k, sq.box.y * k, sq.box.w * k, sq.box.h * k, 0, 0, w, h);
-    const mask = bctx.getImageData(0, 0, w, h).data;
 
     const outCv = document.createElement('canvas');
-    outCv.width = w;
-    outCv.height = h;
+    outCv.width = W;
+    outCv.height = H;
     const octx = outCv.getContext('2d');
     octx.drawImage(canvas, 0, 0);
-    const id = octx.getImageData(0, 0, w, h);
-    for (let i = 0; i < w * h; i++) id.data[i * 4 + 3] = mask[i * 4];
+    const id = octx.getImageData(0, 0, W, H);
+    const ad = alpha.getContext('2d').getImageData(0, 0, W, H).data;
+    for (let i = 0; i < W * H; i++) id.data[i * 4 + 3] = ad[i * 4];
+
+    /* Dark and black-and-white photos: the model returns a weak mask. One more
+       pass on a brightened copy, only when no crop pass ran, and the union of
+       both masks is kept. */
+    try {
+      let L = 0;
+      let cnt = 0;
+      for (let i = 0; i < id.data.length; i += 256) {
+        L += id.data[i] * 0.299 + id.data[i + 1] * 0.587 + id.data[i + 2] * 0.114;
+        cnt++;
+      }
+      if (cnt && L / cnt < 60 && calls < MAX_CALLS) {
+        if (onNote) onNote();
+        const eq = document.createElement('canvas');
+        eq.width = W;
+        eq.height = H;
+        const ectx = eq.getContext('2d');
+        if (typeof ectx.filter === 'string') {
+          ectx.filter = 'brightness(1.55) contrast(1.35)';
+          ectx.drawImage(canvas, 0, 0);
+          ectx.filter = 'none';
+          const sq3 = squareJpeg(eq, 1024, 0.92);
+          const out3 = await postMask('/api/remove-bg-isnet', sq3.jpeg, 45000);
+          calls++;
+          if (out3.m && out3.alpha.length === out3.m * out3.m) {
+            const hits3 = coverageOf(out3.alpha);
+            if (hits3 > 0.02) {
+              const mc3 = maskFromAlpha(out3.alpha, out3.m);
+              const k3 = out3.m / sq3.n;
+              const b3 = document.createElement('canvas');
+              b3.width = W;
+              b3.height = H;
+              const b3ctx = b3.getContext('2d');
+              b3ctx.imageSmoothingEnabled = true;
+              b3ctx.imageSmoothingQuality = 'high';
+              b3ctx.drawImage(mc3, sq3.box.x * k3, sq3.box.y * k3, sq3.box.w * k3, sq3.box.h * k3, 0, 0, W, H);
+              const d3 = b3ctx.getImageData(0, 0, W, H).data;
+              for (let i = 0; i < W * H; i++) {
+                const v = d3[i * 4];
+                if (v > id.data[i * 4 + 3]) id.data[i * 4 + 3] = v;
+              }
+            }
+          }
+        }
+      }
+    } catch (e) { /* keep the mask we have */ }
+
+    try {
+      largestPiece(id.data, W, H);
+    } catch (e) { /* keep the raw mask */ }
     octx.putImageData(id, 0, 0);
     return outCv;
+  }
+
+  /* Native-resolution edge refine. The model answers at 1024 and that mask is
+     upscaled to the photo, which leaves a soft, slightly stepped silhouette and
+     a grey fringe where the upscaled alpha crosses the hair. Here the alpha is
+     pulled onto the photo's own pixel edges with a guided filter (guide = the
+     photo's luminance) and then feathered by 1 px, so the outline follows the
+     strands instead of a blob. Skipped on huge photos to keep memory sane. */
+  function refineNative(canvas) {
+    const t0 = performance.now();
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const n = w * h;
+    if (n > 4.2e6) return;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    const I = new Float32Array(n);
+    const P = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      I[i] = (d[j] * 0.299 + d[j + 1] * 0.587 + d[j + 2] * 0.114) / 255;
+      P[i] = d[j + 3] / 255;
+    }
+    const r = Math.max(2, Math.round(Math.min(w, h) / 240));
+    const eps = 3e-4;
+    const box = (src, dst) => {
+      const k = 2 * r + 1;
+      const tmp = new Float32Array(n);
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        let sum = 0;
+        for (let x = -r; x <= r; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+        for (let x = 0; x < w; x++) {
+          tmp[row + x] = sum / k;
+          sum += src[row + Math.min(w - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+        }
+      }
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+        for (let y = 0; y < h; y++) {
+          dst[y * w + x] = sum / k;
+          sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+        }
+      }
+      return dst;
+    };
+    const meanI = box(I, new Float32Array(n));
+    const meanP = box(P, new Float32Array(n));
+    const T = new Float32Array(n);
+    for (let i = 0; i < n; i++) T[i] = I[i] * I[i];
+    const corrI = box(T, new Float32Array(n));
+    for (let i = 0; i < n; i++) T[i] = I[i] * P[i];
+    const corrIP = box(T, new Float32Array(n));
+    const A = new Float32Array(n);
+    const B = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const varI = corrI[i] - meanI[i] * meanI[i];
+      const covIP = corrIP[i] - meanI[i] * meanP[i];
+      A[i] = covIP / (varI + eps);
+      B[i] = meanP[i] - A[i] * meanI[i];
+    }
+    const meanA = box(A, new Float32Array(n));
+    const meanB = box(B, new Float32Array(n));
+    const alpha = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const q = meanA[i] * I[i] + meanB[i];
+      const v = P[i];
+      const wgt = Math.min(1, 4 * v * (1 - v)); // only inside the soft band
+      let a = v * (1 - wgt) + q * wgt;
+      alpha[i] = a < 0 ? 0 : a > 1 ? 1 : a;
+    }
+    // 1 px 1-2-1 feather so no single-pixel steps survive on the outline
+    const feather = new Float32Array(n);
+    for (let y = 0; y < h; y++) {
+      const row = y * w;
+      for (let x = 0; x < w; x++) {
+        const l = alpha[row + (x > 0 ? x - 1 : 0)];
+        const c = alpha[row + x];
+        const rr = alpha[row + (x < w - 1 ? x + 1 : w - 1)];
+        feather[row + x] = (l + 2 * c + rr) / 4;
+      }
+    }
+    for (let x = 0; x < w; x++) {
+      for (let y = 0; y < h; y++) {
+        const u = alpha[(y > 0 ? y - 1 : 0) * w + x];
+        const c = feather[y * w + x];
+        const dn = feather[(y < h - 1 ? y + 1 : h - 1) * w + x];
+        const v = (u + 2 * c + dn) / 4;
+        alpha[y * w + x] = v;
+      }
+    }
+    for (let i = 0, j = 0; i < n; i++, j += 4) d[j + 3] = Math.round(alpha[i] * 255);
+    ctx.putImageData(id, 0, 0);
+    window.__refineMs = Math.round(performance.now() - t0);
   }
 
   function improveEdges(canvas) {
@@ -986,11 +1476,14 @@
     const h = canvas.height;
     const id = ctx.getImageData(0, 0, w, h);
     const d = id.data;
-    const lo = 16;
-    const hi = 240;
+    /* a gentle smoothstep, not a hard contrast stretch: a hard stretch is what
+       turned a soft mask into a stepped outline */
+    const lo = 26;
+    const hi = 232;
     for (let i = 3; i < d.length; i += 4) {
       let a = (d[i] - lo) / (hi - lo);
       a = a < 0 ? 0 : a > 1 ? 1 : a;
+      a = a * a * (3 - 2 * a);
       d[i] = Math.round(a * 255);
     }
     const a0 = new Uint8Array(w * h);
@@ -998,72 +1491,99 @@
     const a1 = new Uint8Array(w * h);
     for (let y = 0; y < h; y++) {
       for (let x = 0; x < w; x++) {
-        let s = 0;
-        let n = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const yy = y + dy;
-            const xx = x + dx;
-            if (yy < 0 || xx < 0 || yy >= h || xx >= w) continue;
-            s += a0[yy * w + xx];
-            n++;
-          }
-        }
-        a1[y * w + x] = s / n;
+        /* 1-2-1 gaussian: a box blur leaves the edge looking square */
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const ym = y > 0 ? y - 1 : 0;
+        const yp = y < h - 1 ? y + 1 : h - 1;
+        const s = a0[y * w + xm] + 2 * a0[y * w + x] + a0[y * w + xp]
+          + 2 * (a0[ym * w + xm] + 2 * a0[ym * w + x] + a0[ym * w + xp])
+          + a0[yp * w + xm] + 2 * a0[yp * w + x] + a0[yp * w + xp];
+        a1[y * w + x] = s / 16;
       }
     }
     for (let i = 0, p = 0; i < d.length; i += 4, p++) d[i + 3] = a1[p];
     ctx.putImageData(id, 0, 0);
   }
 
-  /* Remove the grey/background ring around a cutout:
-     1. every half-transparent edge pixel takes the colour of the solid photo
-        pixels next to it (colour decontamination),
-     2. the alpha floor is pushed to zero (crisp) and pulled in by ~1 px
-        (choke), so no background halo survives. */
+  /* Remove the grey/background ring around a cutout.
+     Old version just copied the colour of the nearest solid pixel, which fails
+     on thin hair: there is no solid pixel nearby, so the background colour stays
+     stuck to the strand and shows as a grey/white halo on a new background.
+     Now the edge is unmixed properly: for every half-transparent pixel the
+     photo colour C = a*F + (1-a)*B is solved for the foreground colour F, using
+     local estimates of the foreground (B) and background colour around it. */
   function cleanHalo(canvas) {
     const ctx = canvas.getContext('2d');
     const w = canvas.width;
     const h = canvas.height;
+    const n = w * h;
     const id = ctx.getImageData(0, 0, w, h);
     const d = id.data;
-    const src = new Uint8ClampedArray(d);
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const i = (y * w + x) * 4;
-        const a = src[i + 3];
-        if (a === 0 || a >= 250) continue;
-        let r = 0;
-        let g = 0;
-        let b = 0;
-        let n = 0;
-        for (let dy = -2; dy <= 2; dy++) {
-          const yy = y + dy;
-          if (yy < 0 || yy >= h) continue;
-          for (let dx = -2; dx <= 2; dx++) {
-            const xx = x + dx;
-            if (xx < 0 || xx >= w) continue;
-            const j = (yy * w + xx) * 4;
-            if (src[j + 3] >= 250) {
-              r += src[j];
-              g += src[j + 1];
-              b += src[j + 2];
-              n++;
-            }
-          }
-        }
-        if (n) {
-          d[i] = r / n;
-          d[i + 1] = g / n;
-          d[i + 2] = b / n;
+
+    const fgW = new Float32Array(n);
+    const bgW = new Float32Array(n);
+    for (let i = 0, j = 3; i < n; i++, j += 4) {
+      const a = d[j];
+      fgW[i] = a >= 250 ? 1 : 0;
+      bgW[i] = a <= 5 ? 1 : 0;
+    }
+
+    const r = Math.max(3, Math.round(Math.min(w, h) / 300));
+    const blur = (buf) => {
+      const k = 2 * r + 1;
+      const tmp = new Float32Array(n);
+      for (let y = 0; y < h; y++) {
+        const row = y * w;
+        let sum = 0;
+        for (let x = -r; x <= r; x++) sum += buf[row + Math.min(w - 1, Math.max(0, x))];
+        for (let x = 0; x < w; x++) {
+          tmp[row + x] = sum / k;
+          sum += buf[row + Math.min(w - 1, x + r + 1)] - buf[row + Math.max(0, x - r)];
         }
       }
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let y = -r; y <= r; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+        for (let y = 0; y < h; y++) {
+          buf[y * w + x] = sum / k;
+          sum += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x];
+        }
+      }
+      return buf;
+    };
+    const numF = new Float32Array(n);
+    const denF = new Float32Array(n);
+    const numB = new Float32Array(n);
+    const denB = new Float32Array(n);
+    for (let c = 0; c < 3; c++) {
+      for (let i = 0, j = c; i < n; i++, j += 4) {
+        const v = d[j];
+        numF[i] = v * fgW[i];
+        denF[i] = fgW[i];
+        numB[i] = v * bgW[i];
+        denB[i] = bgW[i];
+      }
+      blur(numF); blur(denF); blur(numB); blur(denB);
+      for (let i = 0, j = c; i < n; i++, j += 4) {
+        const a = d[j - c + 3] / 255;
+        if (a <= 0.02 || a >= 0.98) continue;
+        const F = numF[i] / Math.max(denF[i], 1e-3);
+        const B = numB[i] / Math.max(denB[i], 1e-3);
+        const aa = a < 0.05 ? 0.05 : a;
+        const v = (d[j] - (1 - aa) * B) / aa;
+        const ref = F * 0.5 + v * 0.5; // stay near the local foreground colour
+        d[j] = ref < 0 ? 0 : ref > 255 ? 255 : ref;
+      }
     }
+    /* smooth choke: same job as the old -16 px shift, but without the
+       integer step that made the outline look cut with scissors */
     for (let i = 3; i < d.length; i += 4) {
-      let a = d[i];
-      if (a < 24) a = 0;
-      a = a > 16 ? a - 16 : 0;
-      d[i] = a;
+      let a = d[i] / 255;
+      a = a < 0.10 ? 0 : (a - 0.10) / 0.90;
+      a = a > 1 ? 1 : a;
+      a = a * a * (3 - 2 * a);
+      d[i] = Math.round(a * 255);
     }
     ctx.putImageData(id, 0, 0);
   }
@@ -1078,7 +1598,7 @@
       let cut = null;
       let where = 'server';
       try {
-        cut = await serverMask(S.base);
+        cut = await serverMask(S.base, () => setStatus('#ie-status', t('bg.small.subject')));
       } catch (e) {
         where = 'device';
         setStatus('#ie-status', t('bg.fallback'));
@@ -1094,8 +1614,10 @@
         cut.height = S.base.height;
         cut.getContext('2d').drawImage(outImg, 0, 0, cut.width, cut.height);
       }
+      refineNative(cut);
       improveEdges(cut);
       cleanHalo(cut);
+      if (location.search.indexOf('qa=1') >= 0) window.__ieCut = cut; // QA only: pull the full-resolution cutout
       /* if the mask kept almost nothing, the model missed the person -
          say so instead of handing back an empty photo */
       let solid = 0;
@@ -1112,6 +1634,7 @@
         setStatus('#ie-status', t('bg.noperson'), 'warn');
         return;
       }
+      const tooSmall = total && solid / total < 0.12;
       pushUndo();
       S.cut = cut;
       S.brush.initial = copyCanvas(cut);
@@ -1119,6 +1642,7 @@
       S.brush.live = null;
       const touch = $('#ie-touch');
       if (touch) touch.style.display = 'block';
+      S.modesShown = true;
       const modes = $('#ie-modes');
       if (modes) modes.style.display = 'flex';
       if (!S.brush.mode) setBrushMode('erase');
@@ -1126,7 +1650,7 @@
       if (S.bg.mode === 'none') S.bg.mode = 'none';
       render();
       const ms = ((performance.now() - t0) / 1000).toFixed(1);
-      setStatus('#ie-status', where === 'server' ? t('bg.done.server', { ms }) : t('bg.done'), 'ok');
+      setStatus('#ie-status', tooSmall ? t('bg.toosmall') : (where === 'server' ? t('bg.done.server', { ms }) : t('bg.done')), tooSmall ? 'warn' : 'ok');
     } catch (e) {
       setStatus('#ie-status', t('bg.fail', { msg: errText(e) }), 'err');
     } finally {

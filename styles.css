@@ -222,14 +222,11 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0}
 /* ---------- image editor ---------- */
 .ie-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start;margin-top:18px}
 .ie-stage{
-  background:
-    linear-gradient(45deg,#eef1f7 25%,transparent 25%),linear-gradient(-45deg,#eef1f7 25%,transparent 25%),
-    linear-gradient(45deg,transparent 75%,#eef1f7 75%),linear-gradient(-45deg,transparent 75%,#eef1f7 75%);
-  background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;background-color:#fafbfe;
-  border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;justify-content:center;
-  overflow:auto;min-height:220px;position:sticky;top:18px
+  background:transparent;
+  border:0;border-radius:0;padding:0;display:flex;justify-content:center;
+  overflow:visible;min-height:0;position:sticky;top:18px
 }
-.ie-stage canvas{max-width:100%;max-height:58vh;height:auto;border-radius:8px;touch-action:none;display:block}
+.ie-stage canvas{max-width:100%;max-height:58vh;height:auto;border-radius:10px;touch-action:none;display:block;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .ie-canvas-wrap{position:relative;display:inline-block;line-height:0}
 .ie-ring{position:absolute;border-radius:50%;pointer-events:none;z-index:5;transform:translate(-50%,-50%);
   border:1.5px solid rgba(37,99,235,.95);box-shadow:0 0 0 1px rgba(255,255,255,.9),0 0 0 2px rgba(0,0,0,.18)}
@@ -290,6 +287,46 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0}
   .result .thumb{width:48px;height:48px}
 }
 
+/* ---- photo editor: five steps ---- */
+.ie-steps{list-style:none;display:flex;gap:6px;flex-wrap:wrap;padding:0;margin:0 0 14px}
+.ie-steps li{flex:1 1 0;min-width:0}
+.ie-step{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid #e3e7ef;background:#fff;color:inherit;border-radius:10px;padding:9px 8px;font-size:13px;line-height:1.2;cursor:pointer;font-family:inherit}
+.ie-step b{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;background:#eef2f8;font-size:12px;font-weight:700}
+.ie-step:hover{border-color:#c7d2e3}
+.ie-step.active{border-color:#2563eb;background:#eff4ff;color:#1d4ed8}
+.ie-step.active b{background:#2563eb;color:#fff}
+.ie-step.done b{background:#16a34a;color:#fff}
+.ie-panel[hidden]{display:none!important}
+.ie-nav{display:flex;gap:10px;margin-top:16px}
+.ie-nav .btn{flex:1}
+.ie-nav .btn[disabled]{opacity:.45;cursor:default}
+.ie-check{display:flex;align-items:center;gap:8px;font-size:14px;margin:0 0 12px}
+.ie-check input{width:18px;height:18px;margin:0}
+#ie-pp-qty{max-width:110px}
+@media (max-width:760px){
+  .ie-steps{gap:4px}
+  .ie-step{padding:7px 4px;gap:4px;font-size:11px}
+  .ie-step span{display:none}
+  .ie-step b{width:22px;height:22px;font-size:12px}
+}
+.ie-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;min-height:28px}
+.ie-topbar .hint{margin:0}
+
+/* passport colour palette */
+.chip.swatch{display:inline-flex;align-items:center;gap:7px;padding:7px 10px}
+.chip.swatch i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.18);display:inline-block}
+.chip.swatch .swatch-more{background:conic-gradient(#ff5a5a,#ffd45a,#6ee27a,#5ad0ff,#7a7aff,#ff5ad0,#ff5a5a)}
+.chip.swatch.active{border-color:#2563eb;background:#eff4ff;color:#1d4ed8}
+#ie-color-other{position:relative;overflow:hidden;cursor:pointer}
+#ie-color-other input{position:absolute;inset:0;opacity:0;width:100%;height:100%;border:0;padding:0;cursor:pointer}
+
+/* the transparency pattern only shows when the background really is transparent */
+.ie-stage.is-checker canvas{
+  background:
+    linear-gradient(45deg,#e7ebf3 25%,transparent 25%),linear-gradient(-45deg,#e7ebf3 25%,transparent 25%),
+    linear-gradient(45deg,transparent 75%,#e7ebf3 75%),linear-gradient(-45deg,transparent 75%,#e7ebf3 75%);
+  background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;background-color:#fafbfe;
+}
 /* ---------- drag and drop ---------- */
 .drop-hint{color:var(--muted);font-size:12px;margin-top:6px;display:block;transition:color .15s}
 .drop-hint.err{color:var(--err);font-weight:600}

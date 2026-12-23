@@ -3,7 +3,7 @@
    POST { jpeg: base64 } -> { alpha: base64 (1024*1024 bytes), size: 1024, model: 'isnet' }
    The model is bundled next to this file by vercel.json (includeFiles). */
 
-const { decodeJpeg, infer, cleanMask } = require('../lib/core');
+const { decodeJpeg, infer, cleanMask, refineEdges } = require('../lib/core');
 
 const SIZE = 1024;
 const MEAN = [0.5, 0.5, 0.5];
@@ -25,7 +25,9 @@ module.exports = async function handler(req, res) {
   try {
     const rgba = decodeJpeg(body.jpeg, SIZE);
     const soft = await infer('isnet.onnx', SIZE, MEAN, STD, rgba);
-    const alpha = cleanMask(soft, SIZE);
+    // pull the soft edge onto the real strands before hardening it
+    const refined = refineEdges(soft, rgba, SIZE, 8, 2e-4);
+    const alpha = cleanMask(refined, SIZE);
     res.setHeader('cache-control', 'no-store');
     return res.status(200).json({ alpha: alpha.toString('base64'), size: SIZE, model: 'isnet' });
   } catch (e) {
