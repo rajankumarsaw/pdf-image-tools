@@ -207,3 +207,133 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 });
+
+/* Drag and drop. Every tool can take a file dropped on it; the file goes into
+   the tool's visible file picker, so the normal change handler runs. */
+function hasDroppedFiles(e) {
+  const dt = e.dataTransfer;
+  if (!dt) return false;
+  const types = dt.types ? Array.from(dt.types) : [];
+  return types.indexOf('Files') !== -1;
+}
+
+function fileMatchesAccept(file, accept) {
+  if (!accept) return true;
+  const name = (file.name || '').toLowerCase();
+  const type = (file.type || '').toLowerCase();
+  return accept
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean)
+    .some((rule) => {
+      if (rule === '*/*' || rule === '*') return true;
+      if (rule.charAt(0) === '.') return name.slice(-rule.length) === rule;
+      if (rule.slice(-2) === '/*') return type.indexOf(rule.slice(0, -1)) === 0;
+      return type === rule;
+    });
+}
+
+function visibleFileInput(zone) {
+  return $$('input[type=file]', zone).find((i) => i.offsetParent !== null) || null;
+}
+
+function dropHintFor(input) {
+  const label = input.closest('label');
+  return label ? label.querySelector('.drop-hint') : null;
+}
+
+function flashDropHint(input, key, isErr) {
+  const hint = dropHintFor(input);
+  if (!hint) return;
+  hint.textContent = t(key);
+  hint.classList.toggle('err', !!isErr);
+  if (hint._timer) clearTimeout(hint._timer);
+  hint._timer = setTimeout(() => {
+    hint.textContent = t('drop.hint');
+    hint.classList.remove('err');
+  }, 3000);
+}
+
+function putFilesInInput(input, files) {
+  const all = Array.from(files || []);
+  const matching = all.filter((f) => fileMatchesAccept(f, input.accept));
+  if (!matching.length) return false;
+  try {
+    const dt = new DataTransfer();
+    (input.hasAttribute('multiple') ? matching : matching.slice(0, 1)).forEach((f) => dt.items.add(f));
+    input.files = dt.files;
+  } catch (e) {
+    return false; /* a browser that cannot take a dropped file into the picker */
+  }
+  input.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+
+function wireDropZone(zone, pick) {
+  let depth = 0;
+  let lit = null;
+  const light = (el) => {
+    if (lit === el) return;
+    if (lit) lit.classList.remove('drop-on');
+    lit = el;
+    if (lit) lit.classList.add('drop-on');
+  };
+  const target = () => {
+    const input = pick();
+    return (input && input.closest('label')) || zone;
+  };
+  const clear = () => {
+    depth = 0;
+    light(null);
+  };
+  zone.addEventListener('dragenter', (e) => {
+    if (!hasDroppedFiles(e)) return;
+    e.preventDefault();
+    depth += 1;
+    light(target());
+  });
+  zone.addEventListener('dragover', (e) => {
+    if (!hasDroppedFiles(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+  });
+  zone.addEventListener('dragleave', () => {
+    depth = Math.max(0, depth - 1);
+    if (!depth) light(null);
+  });
+  zone.addEventListener('drop', (e) => {
+    if (!hasDroppedFiles(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    clear();
+    const input = pick();
+    if (!input) return;
+    if (!putFilesInInput(input, e.dataTransfer.files)) flashDropHint(input, 'drop.err', true);
+  });
+}
+
+function setupFileDrop() {
+  /* A file dropped anywhere else must not navigate away from the page. */
+  ['dragover', 'drop'].forEach((name) =>
+    document.addEventListener(name, (e) => {
+      if (hasDroppedFiles(e)) e.preventDefault();
+    })
+  );
+
+  $$('input[type=file]').forEach((input) => {
+    const label = input.closest('label');
+    if (label) {
+      const hint = document.createElement('small');
+      hint.className = 'drop-hint';
+      hint.setAttribute('data-i18n', 'drop.hint');
+      hint.textContent = t('drop.hint');
+      label.appendChild(hint);
+      /* Dropping right on a picker fills that picker, even in a tool that has more than one. */
+      wireDropZone(label, () => input);
+    }
+  });
+
+  $$('.tool').forEach((tool) => wireDropZone(tool, () => visibleFileInput(tool)));
+}
+
+document.addEventListener('DOMContentLoaded', setupFileDrop);

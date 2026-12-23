@@ -289,3 +289,11 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0}
   .tabs{width:100%;justify-content:flex-start}
   .result .thumb{width:48px;height:48px}
 }
+
+/* ---------- drag and drop ---------- */
+.drop-hint{color:var(--muted);font-size:12px;margin-top:6px;display:block;transition:color .15s}
+.drop-hint.err{color:var(--err);font-weight:600}
+.tool.drop-on{outline:2px dashed var(--brand);outline-offset:6px;border-radius:var(--radius)}
+label.drop-on input[type=file]{border-color:var(--brand);border-style:solid;background:var(--brand-tint);box-shadow:0 0 0 3px rgba(47,91,255,.14)}
+/* Phones and tablets cannot drag a file in, so the hint would only confuse. */
+@media (max-width:900px){.drop-hint.drop-hint{display:none}}

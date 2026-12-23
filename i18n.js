@@ -384,6 +384,12 @@ Object.assign(STR, {
 });
 
 /* ---------- engine ---------- */
+Object.assign(STR, {
+  /* ---- drag and drop ---- */
+  'drop.hint': ['or drop a file here', 'या फ़ाइल यहाँ छोड़ें'],
+  'drop.err': ['That file type does not work here.', 'यह फ़ाइल यहाँ नहीं चलेगी।']
+});
+
 var LANG_KEY = 'pdfitools.lang';
 var LANG = 'en';
 try {
