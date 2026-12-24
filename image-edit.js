@@ -877,7 +877,7 @@
     const wrap = $('#ie-color-wrap');
     if (wrap) wrap.style.display = 'block';
     render();
-    setStatus('#ie-status', t('ie.pp.bg.done'), 'ok');
+    setStatus('#ie-status', t(S.cut ? 'ie.pp.bg.set' : 'ie.pp.bg.done'), 'ok');
   }
 
   /* the finished image at the exact passport pixel size */
@@ -1635,6 +1635,76 @@
         return;
       }
       const tooSmall = total && solid / total < 0.12;
+      /* a black & white photo, or a mask that fell apart into pieces, gives a
+         broken cutout - say so instead of handing one back quietly */
+      let broken = false;
+      {
+        const bctx = S.base.getContext('2d');
+        const bd = bctx.getImageData(0, 0, S.base.width, S.base.height).data;
+        let gray = 0;
+        let samp = 0;
+        for (let i = 0; i < bd.length; i += 4 * 37) {
+          const r = bd[i];
+          const g = bd[i + 1];
+          const b = bd[i + 2];
+          samp++;
+          if (Math.max(r, g, b) - Math.min(r, g, b) <= 10) gray++;
+        }
+        const isGray = samp > 0 && gray / samp > 0.9;
+        if (isGray && total && solid / total < 0.35) broken = true;
+        else if (total && solid / total >= 0.03) {
+          const step = Math.max(4, Math.round(cut.width / 64));
+          const gw = Math.floor(cut.width / step);
+          const gh = Math.floor(cut.height / step);
+          const cctx = cut.getContext('2d');
+          const cd = cctx.getImageData(0, 0, cut.width, cut.height).data;
+          const grid = new Uint8Array(gw * gh);
+          let on = 0;
+          for (let y = 0; y < gh; y++) {
+            for (let x = 0; x < gw; x++) {
+              if (cd[((y * step) * cut.width + x * step) * 4 + 3] >= 128) {
+                grid[y * gw + x] = 1;
+                on++;
+              }
+            }
+          }
+          if (on) {
+            const seen = new Uint8Array(gw * gh);
+            let best = 0;
+            const stack = [];
+            for (let i = 0; i < grid.length; i++) {
+              if (!grid[i] || seen[i]) continue;
+              let n = 0;
+              stack.push(i);
+              seen[i] = 1;
+              while (stack.length) {
+                const k = stack.pop();
+                n++;
+                const kx = k % gw;
+                const ky = (k - kx) / gw;
+                if (kx > 0 && grid[k - 1] && !seen[k - 1]) { seen[k - 1] = 1; stack.push(k - 1); }
+                if (kx < gw - 1 && grid[k + 1] && !seen[k + 1]) { seen[k + 1] = 1; stack.push(k + 1); }
+                if (ky > 0 && grid[k - gw] && !seen[k - gw]) { seen[k - gw] = 1; stack.push(k - gw); }
+                if (ky < gh - 1 && grid[k + gw] && !seen[k + gw]) { seen[k + gw] = 1; stack.push(k + gw); }
+              }
+              if (n > best) best = n;
+            }
+            if (best / on < 0.8) broken = true;
+          }
+        }
+      }
+      /* the crop can only use what the photo has: if the subject reaches the
+         very top of the crop, the top of the head was already cut off in the
+         photo itself, so say that instead of handing back a flat head */
+      let headCut = false;
+      {
+        const cctx = cut.getContext('2d');
+        const band = Math.max(2, Math.round(cut.height * 0.02));
+        const bd = cctx.getImageData(0, 0, cut.width, band).data;
+        let opaque = 0;
+        for (let i = 3; i < bd.length; i += 4) if (bd[i] >= 128) opaque++;
+        headCut = opaque > cut.width * band * 0.03;
+      }
       pushUndo();
       S.cut = cut;
       S.brush.initial = copyCanvas(cut);
@@ -1650,7 +1720,20 @@
       if (S.bg.mode === 'none') S.bg.mode = 'none';
       render();
       const ms = ((performance.now() - t0) / 1000).toFixed(1);
-      setStatus('#ie-status', tooSmall ? t('bg.toosmall') : (where === 'server' ? t('bg.done.server', { ms }) : t('bg.done')), tooSmall ? 'warn' : 'ok');
+      /* a crop smaller than the print size will be upscaled and look soft */
+      const lowRes = S.pp.w && (S.base.width < S.pp.w || S.base.height < S.pp.h);
+      const msg = tooSmall
+        ? t('bg.toosmall')
+        : broken
+          ? t('bg.broken')
+          : lowRes
+          ? t('bg.lowres', { w: S.base.width, h: S.base.height })
+          : headCut
+            ? t('bg.headcut')
+            : where === 'server'
+              ? t('bg.done.server', { ms })
+              : t('bg.done');
+      setStatus('#ie-status', msg, tooSmall || headCut || lowRes || broken ? 'warn' : 'ok');
     } catch (e) {
       setStatus('#ie-status', t('bg.fail', { msg: errText(e) }), 'err');
     } finally {
