@@ -1171,9 +1171,14 @@
       if (cnt > best) { best = cnt; bestLab = cur; }
     }
     if (!bestLab) return;
+    /* Clear the full-resolution pixels that belong to a grid cell we dropped.
+       The grid is only gw x gh, so its cell index must never be used as an
+       index into the full mask - doing that wiped the wrong pixels and left
+       whole rows blank, which showed up as horizontal stripes in the hair. */
     for (let gy = 0; gy < gh; gy++) {
+      const y0 = Math.floor((gy * h) / gh);
+      const y1 = Math.min(h, Math.max(y0 + 1, Math.floor(((gy + 1) * h) / gh)));
       for (let gx = 0; gx < gw; gx++) {
-        const o = (gy * gw + gx) * 4;
         let keep = 0;
         for (let dy = -2; dy <= 2 && !keep; dy++) {
           const yy = gy + dy;
@@ -1184,7 +1189,13 @@
             if (lab[yy * gw + xx] === bestLab) { keep = 1; break; }
           }
         }
-        if (!keep) mask[o + 3] = 0;
+        if (keep) continue;
+        const x0 = Math.floor((gx * w) / gw);
+        const x1 = Math.min(w, Math.max(x0 + 1, Math.floor(((gx + 1) * w) / gw)));
+        for (let y = y0; y < y1; y++) {
+          const row = y * w;
+          for (let x = x0; x < x1; x++) mask[(row + x) * 4 + 3] = 0;
+        }
       }
     }
   }
@@ -1506,6 +1517,165 @@
     ctx.putImageData(id, 0, 0);
   }
 
+  /* Passport photos are printed on a solid background, so a soft or striped
+     matte in the hair is worse than useless: over a transparent canvas the
+     checkerboard shows through and the head looks broken. For a passport size
+     the matte is cleaned up - keep the main subject, close small gaps, fill the
+     holes inside it - and then made solid with one 1-2-1 pass so the edge does
+     not look cut with scissors. */
+  function solidifyCutout(canvas) {
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    const n = w * h;
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+    let hard = new Uint8Array(n);
+    for (let i = 0, p = 0; i < n; i++, p += 4) hard[i] = d[p + 3] >= 110 ? 1 : 0;
+
+    /* 1. close the thin gaps first: the mask comes back with rows and specks
+       missing in hair, and those are exactly what showed as lines. Closing
+       comes before any other clean-up so the hair stays joined to the head -
+       dropping pieces first is what cut the top of the head flat. */
+    const morph = (src, r, vertical, wantMax) => {
+      const out = new Uint8Array(n);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let v = wantMax ? 0 : 1;
+          if (vertical) {
+            const y0 = Math.max(0, y - r);
+            const y1 = Math.min(h - 1, y + r);
+            for (let yy = y0; yy <= y1; yy++) {
+              const s = src[yy * w + x];
+              if (wantMax ? s > v : s < v) v = s;
+            }
+          } else {
+            const x0 = Math.max(0, x - r);
+            const x1 = Math.min(w - 1, x + r);
+            for (let xx = x0; xx <= x1; xx++) {
+              const s = src[y * w + xx];
+              if (wantMax ? s > v : s < v) v = s;
+            }
+          }
+          out[y * w + x] = v;
+        }
+      }
+      return out;
+    };
+    hard = morph(morph(hard, 5, true, true), 5, true, false);
+    hard = morph(morph(hard, 3, false, true), 3, false, false);
+
+    /* 2. drop only tiny specks (mask noise). Anything of real size - hair,
+       a beard, a shoulder - stays, so nothing of the person is cut off. */
+    {
+      const seen2 = new Uint8Array(n);
+      const st2 = new Int32Array(n);
+      const comps = [];
+      for (let i = 0; i < n; i++) {
+        if (!hard[i] || seen2[i]) continue;
+        let t2 = 0;
+        let size = 0;
+        st2[t2++] = i;
+        seen2[i] = 1;
+        while (t2) {
+          const k = st2[--t2];
+          size++;
+          const kx = k % w;
+          if (kx > 0 && hard[k - 1] && !seen2[k - 1]) { seen2[k - 1] = 1; st2[t2++] = k - 1; }
+          if (kx < w - 1 && hard[k + 1] && !seen2[k + 1]) { seen2[k + 1] = 1; st2[t2++] = k + 1; }
+          if (k >= w && hard[k - w] && !seen2[k - w]) { seen2[k - w] = 1; st2[t2++] = k - w; }
+          if (k + w < n && hard[k + w] && !seen2[k + w]) { seen2[k + w] = 1; st2[t2++] = k + w; }
+        }
+        comps.push({ start: i, size });
+      }
+      const minKeep = Math.max(120, Math.round(n * 0.0005));
+      for (const c of comps) {
+        if (c.size >= minKeep) continue;
+        let t3 = 0;
+        st2[t3++] = c.start;
+        hard[c.start] = 0;
+        while (t3) {
+          const k = st2[--t3];
+          const kx = k % w;
+          if (kx > 0 && hard[k - 1]) { hard[k - 1] = 0; st2[t3++] = k - 1; }
+          if (kx < w - 1 && hard[k + 1]) { hard[k + 1] = 0; st2[t3++] = k + 1; }
+          if (k >= w && hard[k - w]) { hard[k - w] = 0; st2[t3++] = k - w; }
+          if (k + w < n && hard[k + w]) { hard[k + w] = 0; st2[t3++] = k + w; }
+        }
+      }
+    }
+    /* 2b. repair the missing mask rows. The upscaled mask comes back with whole
+       rows blank in the hair and across the face, and those are the horizontal
+       stripes. A row counts as missing when its solid share is far below the
+       rows just above and below it; it is refilled from those rows, so only
+       places the subject already covers get filled and the background outside
+       the silhouette is left alone. */
+    for (let pass = 0; pass < 3; pass++) {
+      const rowCov = new Float64Array(h);
+      for (let y = 0; y < h; y++) {
+        let c = 0;
+        for (let x = 0; x < w; x++) if (hard[y * w + x]) c++;
+        rowCov[y] = c / w;
+      }
+      let changed = 0;
+      for (let y = 0; y < h; y++) {
+        const up = Math.max(y > 0 ? rowCov[y - 1] : 0, y > 1 ? rowCov[y - 2] : 0);
+        const dn = Math.max(y < h - 1 ? rowCov[y + 1] : 0, y < h - 2 ? rowCov[y + 2] : 0);
+        const near = Math.min(up, dn);
+        if (near < 0.05 || rowCov[y] >= near * 0.6) continue;
+        for (let x = 0; x < w; x++) {
+          if (hard[y * w + x]) continue;
+          if ((y > 0 && hard[(y - 1) * w + x]) || (y < h - 1 && hard[(y + 1) * w + x])) {
+            hard[y * w + x] = 1;
+            changed++;
+          }
+        }
+      }
+      if (!changed) break;
+    }
+    const stack = new Int32Array(n);
+
+    /* 3. fill the holes that are inside the subject: a gap in the hair is a
+       mask miss, not a real hole, so anything the background cannot reach from
+       the border becomes solid */
+    const outside = new Uint8Array(n);
+    let top = 0;
+    for (let x = 0; x < w; x++) {
+      for (const k of [x, (h - 1) * w + x]) {
+        if (!hard[k] && !outside[k]) { outside[k] = 1; stack[top++] = k; }
+      }
+    }
+    for (let y = 0; y < h; y++) {
+      for (const k of [y * w, y * w + w - 1]) {
+        if (!hard[k] && !outside[k]) { outside[k] = 1; stack[top++] = k; }
+      }
+    }
+    while (top) {
+      const k = stack[--top];
+      const kx = k % w;
+      if (kx > 0 && !hard[k - 1] && !outside[k - 1]) { outside[k - 1] = 1; stack[top++] = k - 1; }
+      if (kx < w - 1 && !hard[k + 1] && !outside[k + 1]) { outside[k + 1] = 1; stack[top++] = k + 1; }
+      if (k >= w && !hard[k - w] && !outside[k - w]) { outside[k - w] = 1; stack[top++] = k - w; }
+      if (k + w < n && !hard[k + w] && !outside[k + w]) { outside[k + w] = 1; stack[top++] = k + w; }
+    }
+    const solid = new Uint8Array(n);
+    for (let i = 0; i < n; i++) solid[i] = hard[i] || !outside[i] ? 255 : 0;
+
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const xm = x > 0 ? x - 1 : 0;
+        const xp = x < w - 1 ? x + 1 : w - 1;
+        const ym = y > 0 ? y - 1 : 0;
+        const yp = y < h - 1 ? y + 1 : h - 1;
+        const v = solid[y * w + xm] + 2 * solid[y * w + x] + solid[y * w + xp]
+          + 2 * (solid[ym * w + xm] + 2 * solid[ym * w + x] + solid[ym * w + xp])
+          + solid[yp * w + xm] + 2 * solid[yp * w + x] + solid[yp * w + xp];
+        d[(y * w + x) * 4 + 3] = Math.round(v / 16);
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+  }
+
   /* Remove the grey/background ring around a cutout.
      Old version just copied the colour of the nearest solid pixel, which fails
      on thin hair: there is no solid pixel nearby, so the background colour stays
@@ -1617,6 +1787,7 @@
       refineNative(cut);
       improveEdges(cut);
       cleanHalo(cut);
+      if (S.pp.w) solidifyCutout(cut);
       if (location.search.indexOf('qa=1') >= 0) window.__ieCut = cut; // QA only: pull the full-resolution cutout
       /* if the mask kept almost nothing, the model missed the person -
          say so instead of handing back an empty photo */
