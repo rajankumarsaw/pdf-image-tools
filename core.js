@@ -27,9 +27,35 @@ function download(blob, filename) {
 function setStatus(sel, msg, kind) {
   const el = typeof sel === 'string' ? $(sel) : sel;
   if (!el) return;
+  /* when the message came straight from t(key, vars), keep the key so a
+     language switch can translate the line again instead of leaving the old
+     language on screen */
+  const last = window.__lastT;
+  if (last && msg && msg === last.out && last.key) {
+    el.setAttribute('data-st-key', last.key);
+    el.setAttribute('data-st-kind', kind || '');
+    if (last.vars) el.setAttribute('data-st-vars', JSON.stringify(last.vars));
+    else el.removeAttribute('data-st-vars');
+  } else {
+    el.removeAttribute('data-st-key');
+    el.removeAttribute('data-st-kind');
+    el.removeAttribute('data-st-vars');
+  }
   el.textContent = msg || '';
   el.className = 'status' + (kind ? ' ' + kind : '');
 }
+
+/* re-translate any status line that was set from a translation key */
+document.addEventListener('langchange', function () {
+  document.querySelectorAll('[data-st-key]').forEach(function (el) {
+    const key = el.getAttribute('data-st-key');
+    let vars;
+    try { vars = el.getAttribute('data-st-vars') ? JSON.parse(el.getAttribute('data-st-vars')) : undefined; } catch (e) { vars = undefined; }
+    const kind = el.getAttribute('data-st-kind') || '';
+    el.textContent = t(key, vars) || '';
+    el.className = 'status' + (kind ? ' ' + kind : '');
+  });
+});
 
 function setBar(sel, pct) {
   const el = typeof sel === 'string' ? $(sel) : sel;

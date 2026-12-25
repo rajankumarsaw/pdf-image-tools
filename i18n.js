@@ -443,6 +443,10 @@ function t(key, vars) {
       s = s.split('{' + k + '}').join(String(vars[k]));
     });
   }
+  /* Remember what was just translated. Status lines are set from t(...)
+     straight away, so setStatus can store the key and re-translate it when
+     the language changes instead of leaving the old language on screen. */
+  window.__lastT = { key: key, vars: vars, out: s };
   return s;
 }
 
