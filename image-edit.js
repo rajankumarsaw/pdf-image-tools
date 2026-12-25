@@ -1772,8 +1772,10 @@
       } catch (e) {
         where = 'device';
         setStatus('#ie-status', t('bg.fallback'));
-        if (!window.imglyRemoveBackground) {
-          for (let i = 0; i < 120 && !window.imglyRemoveBackground; i++) await new Promise((r) => setTimeout(r, 500));
+        /* the on-device library is only downloaded now, when the server
+           answer did not come */
+        if (!window.imglyRemoveBackground && window.loadBgLib) {
+          try { await window.loadBgLib(); } catch (e2) { /* message below */ }
         }
         if (!window.imglyRemoveBackground) throw new Error(t('bg.nomodel'));
         const blob = await canvasToBlob(S.base, 'image/png');
