@@ -67,6 +67,10 @@
         up(e);
       });
     }
+    const rotL = $('#ie-rot-left');
+    if (rotL) rotL.addEventListener('click', () => rotateBase(-1));
+    const rotR = $('#ie-rot-right');
+    if (rotR) rotR.addEventListener('click', () => rotateBase(1));
     $('#ie-crop-apply').addEventListener('click', () => {
       setMode('crop');
       applyCrop();
@@ -555,6 +559,7 @@
   function snapshot() {
     return {
       base: copyCanvas(S.base),
+      orig: S.orig ? copyCanvas(S.orig) : null,
       cut: S.cut ? copyCanvas(S.cut) : null,
       initial: S.brush.initial ? copyCanvas(S.brush.initial) : null,
       strokes: S.brush.strokes.slice(),
@@ -577,6 +582,7 @@
     }
     const u = S.undo.pop();
     S.base = u.base;
+    if (u.orig) S.orig = u.orig;
     S.cut = u.cut;
     S.brush.initial = u.initial;
     S.brush.strokes = u.strokes;
@@ -604,6 +610,42 @@
     c.height = src.height;
     c.getContext('2d').drawImage(src, 0, 0);
     return c;
+  }
+
+  /* Turn the whole photo a quarter turn: the working image, the cutout, the
+     brush baseline and the copy kept for Hold to compare all go together, so
+     nothing ends up sideways against the others. */
+  function turned(src, dir) {
+    const c = document.createElement('canvas');
+    c.width = src.height;
+    c.height = src.width;
+    const x = c.getContext('2d');
+    x.translate(c.width / 2, c.height / 2);
+    x.rotate((dir * Math.PI) / 2);
+    x.drawImage(src, -src.width / 2, -src.height / 2);
+    return c;
+  }
+
+  function rotateBase(dir) {
+    if (!S.base) return;
+    pushUndo();
+    S.base = turned(S.base, dir);
+    if (S.cut) S.cut = turned(S.cut, dir);
+    if (S.brush.initial) S.brush.initial = turned(S.brush.initial, dir);
+    if (S.orig) S.orig = turned(S.orig, dir);
+    S.brush.strokes = [];
+    S.brush.live = null;
+    S.rect = { x: 0, y: 0, w: S.base.width, h: S.base.height };
+    hideRing();
+    const size = $('#ie-pp-size');
+    /* a passport size that is picked again gets a frame that fits the new
+       orientation instead of a rectangle left over from the old one */
+    if (size && size.value) {
+      applyPassportSize(size.value);
+    } else {
+      render();
+    }
+    setStatus('#ie-status', t('ie.rot.done'), 'ok');
   }
 
   function setBrushMode(mode) {
