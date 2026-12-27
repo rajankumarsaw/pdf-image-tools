@@ -190,6 +190,13 @@ async function pdfjsDoc(bytes) {
   return window.pdfjsLib.getDocument({ data: bytes.slice(0) }).promise;
 }
 
+/* JSZip is only needed when a ZIP or a Word file is made, so it is fetched at
+   that moment instead of on every page load. */
+async function ensureJsZip() {
+  if (!window.JSZip) await loadScriptOnce('vendor/jszip.min.js');
+  return window.JSZip;
+}
+
 /* pdf-lib is the biggest library on the site and only the PDF and photo views
    use it, so it loads when one of those views opens (and again, safely, right
    before a tool needs it). */

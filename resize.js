@@ -198,6 +198,7 @@
       }
       done.forEach((d) => addResult('#rz-results', { name: d.name, detail: d.detail, blob: d.blob, filename: d.name, preview: d.preview }));
       if (done.length > 1) {
+        await ensureJsZip();
         const zip = new JSZip();
         done.forEach((d) => zip.file(d.name, d.blob));
         const zblob = await zip.generateAsync({ type: 'blob' });

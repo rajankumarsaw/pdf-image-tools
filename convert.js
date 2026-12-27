@@ -47,7 +47,8 @@
     return pages;
   }
 
-  function buildDocx(pages) {
+  async function buildDocx(pages) {
+    await ensureJsZip();
     const paras = [];
     pages.forEach((pageText, pi) => {
       if (pi > 0) paras.push('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
@@ -120,6 +121,7 @@
         setStatus('#p2i-status', t('cv.done.one'), 'ok');
         addResult('#p2i-results', { name: files[0].name, detail: 'Image', blob: files[0].blob, filename: files[0].name, preview: URL.createObjectURL(files[0].blob) });
       } else {
+        await ensureJsZip();
         const zip = new JSZip();
         files.forEach((f) => zip.file(f.name, f.blob));
         const zblob = await zip.generateAsync({ type: 'blob' });
