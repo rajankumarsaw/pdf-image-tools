@@ -1,5 +1,5 @@
 :root{
-  --bg:#f6f7fb; --card:#ffffff; --ink:#0f172a; --ink-2:#334155; --muted:#64748b;
+  --bg:#f6f7fb; --card:#ffffff; --ink:#0f172a; --ink-2:#334155; --muted:#55637a;
   --line:#e6e9f2; --line-2:#eef1f7;
   --brand:#2f5bff; --brand-dark:#1f43d6; --brand-tint:#f2f5ff;
   --ok:#0e9f6e; --warn:#b45309; --err:#dc2626;
@@ -76,7 +76,7 @@ main{padding:26px 0 48px;flex:1 0 auto;width:100%}
 /* ---------- tool page chrome ---------- */
 .viewbar{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:13.5px;color:var(--muted)}
 .viewbar b{color:var(--ink);font-size:13.5px}
-.viewbar .sep{color:#cbd5e1}
+.viewbar .sep{color:var(--muted)}
 .back{
   display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);
   color:var(--ink-2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:6px 12px;border-radius:999px
@@ -118,7 +118,7 @@ h2{font-size:22px;letter-spacing:-.02em;margin:0 0 6px}
 .work > .card + .card{margin-top:0}
 .panel-title{
   display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
-  color:#8b96ab;margin:0 0 14px
+  color:var(--muted);margin:0 0 14px
 }
 .side{position:sticky;top:18px}
 
