@@ -219,26 +219,85 @@ function showView(name) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+/* A tab strip and the chips only show their state with a class, so a screen
+   reader hears the same thing for every item. These helpers mirror the picked
+   item into ARIA and let the two tab strips take arrow keys. */
+function setupTabs(container, itemSel, panelFor) {
+  const items = $$(itemSel, container);
+  if (!items.length) return null;
+  container.setAttribute('role', 'tablist');
+  items.forEach((b) => {
+    const key = b.dataset.tool || b.dataset.sub;
+    if (!b.id) b.id = 'tab-' + key;
+    b.setAttribute('role', 'tab');
+    const panel = panelFor(key);
+    if (panel) {
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', b.id);
+      b.setAttribute('aria-controls', panel.id);
+    }
+  });
+  const sync = () =>
+    items.forEach((b) => {
+      const on = b.classList.contains('active');
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+  sync();
+  container.addEventListener('keydown', (e) => {
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    const at = items.indexOf(document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const next = items[(at + step + items.length) % items.length];
+    next.focus();
+    next.click();
+  });
+  return sync;
+}
+
+function setupPressed() {
+  $$('.chips').forEach((group) => {
+    const chips = $$('button', group);
+    if (!chips.length) return;
+    const sync = () =>
+      chips.forEach((c) => c.setAttribute('aria-pressed', c.classList.contains('active') ? 'true' : 'false'));
+    sync();
+    new MutationObserver(sync).observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   $$('.home-card').forEach((c) => c.addEventListener('click', () => showView(c.dataset.view)));
   $$('[data-home]').forEach((b) => b.addEventListener('click', () => showView('home')));
   $$('.tabs').forEach((nav) => {
+    const sync = setupTabs(nav, '.tab', (tool) => {
+      const view = nav.closest('.view');
+      return view ? view.querySelector('#tool-' + tool) : null;
+    });
     nav.addEventListener('click', (e) => {
       const btn = e.target.closest('.tab');
       if (!btn) return;
       $$('.tab', nav).forEach((b) => b.classList.toggle('active', b === btn));
       const view = nav.closest('.view');
       $$('.tool', view).forEach((s) => s.classList.toggle('active', s.id === 'tool-' + btn.dataset.tool));
+      if (sync) sync();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
-  $$('.subtabs .stab').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const parent = btn.closest('#tool-convert');
-      $$('.subtabs .stab', parent).forEach((b) => b.classList.toggle('active', b === btn));
-      $$('.card.sub', parent).forEach((c) => c.classList.toggle('active', c.id === 'sub-' + btn.dataset.sub));
+  $$('.subtabs').forEach((nav) => {
+    const sync = setupTabs(nav, '.stab', (sub) => nav.closest('#tool-convert').querySelector('#sub-' + sub));
+    $$('.stab', nav).forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const parent = btn.closest('#tool-convert');
+        $$('.subtabs .stab', parent).forEach((b) => b.classList.toggle('active', b === btn));
+        $$('.card.sub', parent).forEach((c) => c.classList.toggle('active', c.id === 'sub-' + btn.dataset.sub));
+        if (sync) sync();
+      });
     });
   });
+  setupPressed();
 });
 
 /* Drag and drop. Every tool can take a file dropped on it; the file goes into

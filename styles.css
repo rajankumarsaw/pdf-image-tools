@@ -327,6 +327,14 @@ input[type=range]{width:100%;accent-color:var(--brand);margin:4px 0}
     linear-gradient(45deg,transparent 75%,#e7ebf3 75%),linear-gradient(-45deg,transparent 75%,#e7ebf3 75%);
   background-size:18px 18px;background-position:0 0,0 9px,9px -9px,-9px 0;background-color:#fafbfe;
 }
+/* ---------- keyboard focus ---------- */
+/* the browser default ring all but disappears on the blue pills and the white
+   cards, so a dark ring with a gap is drawn for anything reached by keyboard */
+.tab:focus-visible,.stab:focus-visible,.chip:focus-visible,.btn:focus-visible,
+.back:focus-visible,.ie-step:focus-visible,.home-card:focus-visible{
+  outline:2px solid var(--ink);outline-offset:2px
+}
+
 /* ---------- drag and drop ---------- */
 .drop-hint{color:var(--muted);font-size:12px;margin-top:6px;display:block;transition:color .15s}
 .drop-hint.err{color:var(--err);font-weight:600}
