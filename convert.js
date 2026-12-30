@@ -138,8 +138,87 @@
   }
 
   /* -------- images -> PDF -------- */
+  /* The picker cannot reorder what was chosen, so the chosen images are kept
+     here and shown as a list with up / down / remove. The PDF follows this
+     list, not the order the picker happens to hand back. */
+  let i2pFiles = [];
+  const i2pUrls = new Map();
+
+  function thumbFor(file) {
+    if (!i2pUrls.has(file)) i2pUrls.set(file, URL.createObjectURL(file));
+    return i2pUrls.get(file);
+  }
+
+  function renderPickList() {
+    const box = $('#i2p-list');
+    if (!box) return;
+    box.innerHTML = '';
+    if (!i2pFiles.length) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    const count = document.createElement('p');
+    count.className = 'pick-count';
+    count.textContent = t('cv.pick.count', { n: i2pFiles.length });
+    box.appendChild(count);
+    i2pFiles.forEach((file, i) => {
+      const row = document.createElement('div');
+      row.className = 'pick-row';
+      const img = document.createElement('img');
+      img.src = thumbFor(file);
+      img.alt = '';
+      row.appendChild(img);
+      const name = document.createElement('div');
+      name.className = 'pick-name';
+      name.textContent = file.name;
+      const size = document.createElement('small');
+      size.textContent = fmtBytes(file.size);
+      name.appendChild(size);
+      row.appendChild(name);
+      const move = document.createElement('div');
+      move.className = 'pick-move';
+      const mk = (label, aria, disabled, fn) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = label;
+        b.setAttribute('aria-label', aria);
+        b.disabled = disabled;
+        b.addEventListener('click', fn);
+        return b;
+      };
+      move.appendChild(
+        mk('↑', t('cv.pick.up') + ': ' + file.name, i === 0, () => {
+          const [m] = i2pFiles.splice(i, 1);
+          i2pFiles.splice(i - 1, 0, m);
+          renderPickList();
+        })
+      );
+      move.appendChild(
+        mk('↓', t('cv.pick.down') + ': ' + file.name, i === i2pFiles.length - 1, () => {
+          const [m] = i2pFiles.splice(i, 1);
+          i2pFiles.splice(i + 1, 0, m);
+          renderPickList();
+        })
+      );
+      move.appendChild(
+        mk('✕', t('cv.pick.remove') + ': ' + file.name, false, () => {
+          const [gone] = i2pFiles.splice(i, 1);
+          const url = i2pUrls.get(gone);
+          if (url) {
+            URL.revokeObjectURL(url);
+            i2pUrls.delete(gone);
+          }
+          renderPickList();
+        })
+      );
+      row.appendChild(move);
+      box.appendChild(row);
+    });
+  }
+
   async function i2pRun() {
-    const files = Array.from($('#i2p-file').files || []);
+    const files = i2pFiles.length ? i2pFiles.slice() : Array.from($('#i2p-file').files || []);
     if (!files.length) return setStatus('#i2p-status', t('cv.err.noimages'), 'warn');
     const btn = $('#i2p-run');
     btn.disabled = true;
@@ -253,6 +332,15 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    const picker = $('#i2p-file');
+    if (picker)
+      picker.addEventListener('change', () => {
+        i2pUrls.forEach((url) => URL.revokeObjectURL(url));
+        i2pUrls.clear();
+        i2pFiles = Array.from(picker.files || []);
+        renderPickList();
+      });
+    document.addEventListener('langchange', renderPickList);
     const map = [
       ['#p2i-run', p2iRun],
       ['#i2p-run', i2pRun],
