@@ -334,14 +334,27 @@
         let chosen = null;
         let preRastered = false;
         if (opts.targetBytes) {
+          /* sharpest first, smallest last - the ladder has to reach above 200
+             DPI, otherwise a generous target comes back as a soft little file
+             when a sharp one would have fitted */
           const cands = [];
-          [200, 170, 150, 130, 110, 96, 80, 66, 56, 48, 40].forEach((dpi) => [0.75, 0.65, 0.55, 0.45, 0.35].forEach((q) => cands.push({ dpi, quality: q, grayscale: gray })));
+          [300, 260, 220, 200, 170, 150, 130, 110, 96, 80, 66, 56, 48, 40].forEach((dpi) =>
+            [0.9, 0.8, 0.72, 0.65, 0.55, 0.45, 0.35].forEach((q) => cands.push({ dpi, quality: q, grayscale: gray }))
+          );
+          /* size falls as the list goes on, so binary search for the sharpest
+             setting that still estimates under the target: a handful of trial
+             renders instead of walking the whole list */
+          let lo = 0;
+          let hi = cands.length - 1;
           let start = -1;
-          for (let i = 0; i < cands.length; i++) {
-            const est = await estimateRaster(cur, cands[i]);
+          while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            const est = await estimateRaster(cur, cands[mid]);
             if (est <= opts.targetBytes) {
-              start = i;
-              break;
+              start = mid;
+              hi = mid - 1;
+            } else {
+              lo = mid + 1;
             }
           }
           /* every setting estimates above the target: start part-way down and
@@ -355,7 +368,11 @@
             const c = cands[i];
             progress({ stage: 'raster', pct: 40, dpi: c.dpi, quality: c.quality });
             const r = await raster(cur, c, (f) => progress({ stage: 'raster', pct: 40 + Math.round(f * 55), dpi: c.dpi }));
-            if (r.length < best.bytes.length) {
+            /* when a target size is asked for, the sharpest setting that still
+               fits is the answer - handing back a much smaller, softer file
+               than the one the user allowed is not what they asked for */
+            const fits = r.length <= opts.targetBytes && r.length < original;
+            if (fits || r.length < best.bytes.length) {
               best = { bytes: r, label: 'raster', dpi: c.dpi, quality: c.quality, grayscale: c.grayscale };
             }
             preRastered = true;
