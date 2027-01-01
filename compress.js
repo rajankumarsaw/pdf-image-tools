@@ -50,11 +50,16 @@
         setStatus('#cmp-status', t('cmp.already', { from: fmtBytes(res.original) }), 'warn');
       } else if (!res.targetMet) {
         /* the file cannot be squeezed as far as asked - say the smallest it got */
+        /* one key for the whole line: a status built by gluing two translated
+           pieces cannot be translated again when the language is switched */
         setStatus(
           '#cmp-status',
-          t('cmp.done', { from: fmtBytes(res.original), to: fmtBytes(res.size), pct: res.pct }) +
-            ' ' +
-            t('cmp.target.miss', { target: fmtBytes(res.target) }),
+          t('cmp.done.miss', {
+            from: fmtBytes(res.original),
+            to: fmtBytes(res.size),
+            pct: res.pct,
+            target: fmtBytes(res.target),
+          }),
           'warn'
         );
       } else {

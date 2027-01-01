@@ -38,6 +38,7 @@ var STR = {
   'cmp.err.nofile': ['Choose a PDF file first.', 'पहले PDF फ़ाइल चुनें।'],
   'cmp.working': ['Working...', 'काम चल रहा है...'],
   'cmp.done': ['Done: {from} to {to} ({pct}% smaller).', 'हो गया: {from} से {to} ({pct}% कम)।'],
+  'cmp.done.miss': ['Done: {from} to {to} ({pct}% smaller). The target of {target} was not reachable - this is the smallest it gets. Try Smallest mode or a lower DPI.', 'हो गया: {from} से {to} ({pct}% कम)। {target} तक नहीं पहुंच पाए - यह सबसे छोटी फ़ाइल है। Smallest मोड या कम DPI आज़माएं।'],
   'cmp.bigger': ['This file got bigger ({from} to {to}). It is already small - try 100 DPI or Balanced.', 'इस फ़ाइल का साइज़ बढ़ गया ({from} से {to})। यह पहले से छोटी है - 100 DPI या Balanced आज़माएं।'],
   'cmp.nogain': ['No gain with this mode ({from} to {to}). Try Strong - it turns pages into images.', 'इस तरीके से फ़ायदा नहीं हुआ ({from} से {to})। Strong आज़माएं - उसमें पेज इमेज बन जाते हैं।']
 };
