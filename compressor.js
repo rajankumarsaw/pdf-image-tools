@@ -419,6 +419,8 @@
       label: best.label,
       dpi: best.dpi,
       grayscale: best.grayscale,
+      target: opts.targetBytes || 0,
+      targetMet: !opts.targetBytes || best.bytes.length <= opts.targetBytes,
       scanned: info.scanned,
       pages: info.pages,
       notes,

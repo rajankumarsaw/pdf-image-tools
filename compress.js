@@ -48,6 +48,15 @@
       const blob = new Blob([res.bytes], { type: 'application/pdf' });
       if (res.label === 'original') {
         setStatus('#cmp-status', t('cmp.already', { from: fmtBytes(res.original) }), 'warn');
+      } else if (!res.targetMet) {
+        /* the file cannot be squeezed as far as asked - say the smallest it got */
+        setStatus(
+          '#cmp-status',
+          t('cmp.done', { from: fmtBytes(res.original), to: fmtBytes(res.size), pct: res.pct }) +
+            ' ' +
+            t('cmp.target.miss', { target: fmtBytes(res.target) }),
+          'warn'
+        );
       } else {
         setStatus('#cmp-status', t('cmp.done', { from: fmtBytes(res.original), to: fmtBytes(res.size), pct: res.pct }), 'ok');
       }
