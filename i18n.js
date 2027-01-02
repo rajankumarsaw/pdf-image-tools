@@ -34,7 +34,6 @@ var STR = {
   'cmp.dpi.160': ['160 DPI (sharp)', '160 DPI (साफ़)'],
   'cmp.dpi.200': ['200 DPI (sharpest, large)', '200 DPI (सबसे साफ़, बड़ा)'],
   'cmp.run': ['Compress', 'कंप्रेस करें'],
-  'cmp.target.miss': ['The target of {target} was not reachable - this is the smallest it gets. Try Smallest mode or a lower DPI.', '{target} तक नहीं पहुंच पाए - यह सबसे छोटी फ़ाइल है। Smallest मोड या कम DPI आज़माएं।'],
   'cmp.err.nofile': ['Choose a PDF file first.', 'पहले PDF फ़ाइल चुनें।'],
   'cmp.working': ['Working...', 'काम चल रहा है...'],
   'cmp.done': ['Done: {from} to {to} ({pct}% smaller).', 'हो गया: {from} से {to} ({pct}% कम)।'],

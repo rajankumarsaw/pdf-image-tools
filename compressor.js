@@ -363,8 +363,10 @@
           /* the estimate is page 1 times the page count, which can be low for a
              PDF whose first page is lighter than the rest - so check the real
              size and step down until it actually fits (3 tries at most) */
-          let tried = 0;
-          for (let i = start; i < cands.length && tried < 4; i++, tried++) {
+          const triedIdx = new Set();
+          let met = false;
+          const tryCand = async (i) => {
+            triedIdx.add(i);
             const c = cands[i];
             progress({ stage: 'raster', pct: 40, dpi: c.dpi, quality: c.quality });
             const r = await raster(cur, c, (f) => progress({ stage: 'raster', pct: 40 + Math.round(f * 55), dpi: c.dpi }));
@@ -377,7 +379,23 @@
             }
             preRastered = true;
             chosen = c;
-            if (r.length <= opts.targetBytes) break;
+            return r;
+          };
+          for (let i = start; i < cands.length && triedIdx.size < 4; i++) {
+            const r = await tryCand(i);
+            if (r.length <= opts.targetBytes) {
+              met = true;
+              break;
+            }
+          }
+          /* nothing fitted: the line that goes on screen says this is the
+             smallest the file gets, so walk the floor of the ladder as well
+             instead of stopping wherever the four tries ended */
+          if (!met) {
+            for (let i = Math.max(0, cands.length - 3); i < cands.length; i++) {
+              if (triedIdx.has(i)) continue;
+              await tryCand(i);
+            }
           }
           if (!chosen) chosen = { dpi: 66, quality: 0.45, grayscale: gray };
         } else if (mode === 'raster') {
